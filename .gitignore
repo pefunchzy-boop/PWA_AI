@@ -15,4 +15,6 @@ PDF/
 
 #truc que parfois VS code crée pour les preferences etc 
 .vscode/
+#on enleve le README.MD de claude qui est degeulace
+README_de_claude.md
 
