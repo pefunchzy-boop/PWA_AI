@@ -25,6 +25,8 @@
   </header>
 
   <main>
+  <!-- Conteneur pour grouper caméra et barres sur grand écran -->
+  <div class="layout-principal"> <!-- [MODIFICATION] Groupe la caméra et les barres pour les afficher côte à côte sur bureau et en colonne sur mobile -->
     <!-- Zone caméra -->
     <section class="camera">
       <video id="video" playsinline muted></video>
@@ -34,19 +36,20 @@
       </div>
     </section>
 
-    <!-- Résultat principal -->
-    <section class="resultat">
-      <div id="emoji" class="emoji">🤔</div>
-      <div>
-        <div id="nom-objet" class="nom-objet">En attente…</div>
-        <div id="phrase-objet" class="phrase-objet"></div>
-      </div>
-    </section>
-
     <!-- Détail : une barre par classe -->
     <section id="barres" class="barres"></section>
+  </div>
 
-    <!-- Mode défi (bonus) -->
+  <!-- Résultat principal -->
+  <section class="resultat">
+    <div id="emoji" class="emoji">🤔</div>
+    <div>
+      <div id="nom-objet" class="nom-objet">En attente…</div>
+      <div id="phrase-objet" class="phrase-objet"></div>
+    </div>
+  </section>
+
+  <!-- Mode défi (bonus) -->
     <section class="defi">
       <button id="bouton-defi" disabled>🎮 Mode défi</button>
       <div id="zone-defi" class="zone-defi cache">

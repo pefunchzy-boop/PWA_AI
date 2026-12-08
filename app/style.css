@@ -7,8 +7,8 @@
   --couleur-principale: #4f46e5;   /* violet */
   --couleur-succes: #16a34a;       /* vert */
   --couleur-fond: #f5f5fb;
-  --couleur-carte: #ffffff;
-  --couleur-texte: #1e1b4b;
+  --couleur-carte: #aff7e7;
+  --couleur-texte: #5951c9;
   --couleur-discret: #6b7280;
   --arrondi: 16px;
 }
@@ -47,12 +47,36 @@ header h1 { margin: 0; font-size: 1.3rem; }
 main {
   flex: 1;
   width: 100%;
-  max-width: 480px;
+  max-width: 480px; /* Sur mobile : conserve une largeur étroite adaptée aux téléphones */
   margin: 0 auto;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* [MODIFICATION RESPONSIVE] Sur bureau/laptop (min-width: 768px), on élargit la vue et on place caméra et barres côte à côte */
+@media (min-width: 768px) {
+  main {
+    max-width: 900px; /* Élargit le conteneur principal pour le mode bureau/laptop */
+  }
+
+  .layout-principal {
+    display: flex; /* Active le mode côte à côte pour la caméra et les pourcentages de classes */
+    gap: 24px;
+    align-items: stretch;
+  }
+
+  .camera {
+    flex: 1; /* La caméra prend la moitié de l'espace */
+    aspect-ratio: auto; /* Supprime le carré fixe pour s'ajuster proprement en hauteur */
+    min-height: 400px;
+  }
+
+  .barres {
+    flex: 1; /* Les barres de pourcentages prennent l'autre moitié de l'espace */
+    justify-content: center;
+  }
 }
 
 /* --- Caméra --- */
@@ -76,7 +100,7 @@ main {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: white;
+  color: rgb(253, 47, 47);
   text-align: center;
   padding: 24px;
 }
