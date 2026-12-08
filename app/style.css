@@ -92,6 +92,28 @@ main {
   height: 100%;
   object-fit: cover;
 }
+
+/* [MODIFICATION] Style du bouton d'arrêt sur la caméra */
+.bouton-arreter {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  border-radius: 8px;
+  cursor: pointer;
+  z-index: 10;
+}
+.bouton-arreter:hover {
+  background: rgba(220, 38, 38, 0.8);
+}
+.bouton-arreter.cache {
+  display: none;
+}
+
 .ecran-accueil {
   position: absolute;
   inset: 0;
