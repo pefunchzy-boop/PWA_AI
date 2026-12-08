@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>VisionPoche</title>
+  <meta name="description" content="Une IA de poche qui reconnaît les objets, même hors ligne.">
+
+  <!-- PWA : le manifeste décrit l'appli (nom, icône, couleurs) -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#4f46e5">
+
+  <!-- Pour iPhone, qui lit encore ces balises -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="VisionPoche">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="icon" href="./icons/icon-192.png">
+
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header>
+    <h1>VisionPoche</h1>
+    <span id="etat-reseau" class="pastille">En ligne</span>
+  </header>
+
+  <main>
+    <!-- Zone caméra -->
+    <section class="camera">
+      <video id="video" playsinline muted></video>
+      <div id="ecran-accueil" class="ecran-accueil">
+        <p id="message-chargement">Chargement de l'IA…</p>
+        <button id="bouton-demarrer" disabled>📷 Démarrer la caméra</button>
+      </div>
+    </section>
+
+    <!-- Résultat principal -->
+    <section class="resultat">
+      <div id="emoji" class="emoji">🤔</div>
+      <div>
+        <div id="nom-objet" class="nom-objet">En attente…</div>
+        <div id="phrase-objet" class="phrase-objet"></div>
+      </div>
+    </section>
+
+    <!-- Détail : une barre par classe -->
+    <section id="barres" class="barres"></section>
+
+    <!-- Mode défi (bonus) -->
+    <section class="defi">
+      <button id="bouton-defi" disabled>🎮 Mode défi</button>
+      <div id="zone-defi" class="zone-defi cache">
+        <div>Trouve : <strong id="cible-defi">…</strong></div>
+        <div>⏱️ <span id="chrono-defi">10</span> s · 🏆 <span id="score-defi">0</span></div>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button id="bouton-camera" class="secondaire" disabled>🔄 Changer de caméra</button>
+    </div>
+  </main>
+
+  <footer>
+    Fait avec ❤️ pendant mon stage · IA entraînée avec Teachable Machine
+  </footer>
+
+  <!-- Bibliothèques d'IA (copiées en local pour fonctionner hors ligne) -->
+  <script src="./lib/tf.min.js"></script>
+  <script src="./lib/teachablemachine-image.min.js"></script>
+  <!-- Notre code -->
+  <script src="./app.js"></script>
+</body>
+</html>

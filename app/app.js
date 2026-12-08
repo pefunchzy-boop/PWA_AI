@@ -1,0 +1,317 @@
+/* =================================================================
+   VisionPoche — le cerveau de l'appli
+   -----------------------------------------------------------------
+   Ce fichier fait 4 choses :
+     1. charger le modèle d'IA entraîné sur Teachable Machine
+     2. allumer la caméra
+     3. demander à l'IA, plusieurs fois par seconde, ce qu'elle voit
+     4. afficher le résultat (et gérer le mode défi en bonus)
+   ================================================================= */
+
+
+/* -----------------------------------------------------------------
+   ⚙️ RÉGLAGES — c'est ici que tu peux expérimenter !
+   ----------------------------------------------------------------- */
+
+// Dossier où se trouvent model.json, metadata.json et weights.bin
+const DOSSIER_MODELE = "./model/";
+
+// En dessous de ce score (0 = 0 %, 1 = 100 %), l'IA dit qu'elle n'est pas sûre.
+// Essaie 0.5 puis 0.95 : que se passe-t-il ?
+const SEUIL_CONFIANCE = 0.8;
+
+// Combien de millisecondes entre deux prédictions (200 ms = 5 fois par seconde)
+const INTERVALLE_PREDICTION = 200;
+
+// Durée d'une manche du mode défi, en secondes
+const DUREE_DEFI = 10;
+
+// Nom de la classe "rien / fond vide" dans Teachable Machine.
+// Elle est ignorée par le mode défi.
+const CLASSE_RIEN = "Rien";
+
+// Emoji et phrase pour chaque classe.
+// ⚠️ Les noms doivent être EXACTEMENT ceux de tes classes dans Teachable Machine.
+const INFOS_CLASSES = {
+  "stylo 4 couleur":     { emoji: "🖊️", phrase: "l'objet detester de tout profs !" },
+   "stylo de tableau":     { emoji: "🖊️", phrase: "l'objet preferer de tout profs !" },
+  "telephone":   { emoji: "🤳", phrase: "Indispensable pour entrer dans les locaux." },
+  "balle de nerf":   { emoji: "⚾", phrase: "objet dangereux pour les animaux." },
+  "bras":   { emoji: "🦾", phrase: "quels beau muscles." },
+  "gourde":   { emoji: "🥤", phrase: "en été il faut boire mais en hiver aussi." },
+  "clementine":   { emoji: "🍊", phrase: "quels sont les diff entre clementine et mandarine ?" },
+  "souris gaming": { emoji: "🖱️", phrase: "L'outil préféré des développeurs." },
+  "Rien":    { emoji: "🫥", phrase: "Montre-moi un objet !" },
+};
+const INFOS_PAR_DEFAUT = { emoji: "🔍", phrase: "Objet reconnu." };
+
+
+/* -----------------------------------------------------------------
+   Variables internes (pas besoin d'y toucher)
+   ----------------------------------------------------------------- */
+let modele = null;              // le modèle d'IA une fois chargé
+let classes = [];               // la liste des noms de classes
+let fluxCamera = null;          // le flux vidéo de la caméra
+let cameraArriere = true;       // true = caméra arrière, false = selfie
+let derniereClasse = null;      // la dernière classe reconnue
+const TAILLE_IMAGE = 224;       // le modèle Teachable Machine travaille sur des images 224×224
+
+// Une "toile" (canvas) invisible où l'on recopie l'image de la caméra avant de la donner à l'IA
+const toile = document.createElement("canvas");
+toile.width = TAILLE_IMAGE;
+toile.height = TAILLE_IMAGE;
+const contexte = toile.getContext("2d");
+
+// Raccourci pour récupérer un élément de la page par son id
+const $ = (id) => document.getElementById(id);
+
+
+/* -----------------------------------------------------------------
+   1. Charger le modèle d'IA
+   ----------------------------------------------------------------- */
+async function chargerModele() {
+  try {
+    modele = await tmImage.load(
+      DOSSIER_MODELE + "model.json",
+      DOSSIER_MODELE + "metadata.json"
+    );
+    classes = modele.getClassLabels();
+    console.log("✅ Modèle chargé. Classes :", classes);
+
+    creerBarres();
+    $("message-chargement").textContent = `IA prête ! Elle connaît ${classes.length} classes.`;
+    $("bouton-demarrer").disabled = false;
+  } catch (erreur) {
+    console.error("❌ Impossible de charger le modèle :", erreur);
+    $("message-chargement").innerHTML =
+      "😕 Aucun modèle trouvé.<br><small>Exporte ton modèle depuis Teachable Machine " +
+      "(onglet TensorFlow.js) et copie ses 3 fichiers dans <code>app/model/</code>.</small>";
+  }
+}
+
+
+/* -----------------------------------------------------------------
+   2. Allumer la caméra
+   ----------------------------------------------------------------- */
+async function demarrerCamera() {
+  // Si une caméra tournait déjà, on l'éteint d'abord
+  if (fluxCamera) {
+    fluxCamera.getTracks().forEach((piste) => piste.stop());
+  }
+
+  try {
+    fluxCamera = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: cameraArriere ? "environment" : "user" },
+      audio: false,
+    });
+  } catch (erreur) {
+    console.error("❌ Caméra refusée :", erreur);
+    $("message-chargement").innerHTML =
+      "📷 Accès à la caméra impossible.<br><small>Vérifie l'autorisation, et que l'appli " +
+      "est ouverte en <strong>https://</strong> ou sur <strong>localhost</strong>.</small>";
+    return;
+  }
+
+  const video = $("video");
+  video.srcObject = fluxCamera;
+  // Effet miroir pour la caméra selfie, plus naturel
+  video.style.transform = cameraArriere ? "none" : "scaleX(-1)";
+  await video.play();
+
+  $("ecran-accueil").classList.add("cache");
+  $("bouton-camera").disabled = false;
+  $("bouton-defi").disabled = false;
+
+  // On lance la boucle de prédiction (une seule fois)
+  if (!boucleLancee) {
+    boucleLancee = true;
+    boucleDePrediction();
+  }
+}
+
+
+/* -----------------------------------------------------------------
+   3. Demander à l'IA ce qu'elle voit, en boucle
+   ----------------------------------------------------------------- */
+let boucleLancee = false;
+
+async function boucleDePrediction() {
+  const video = $("video");
+
+  if (video.readyState >= 2) {
+    // On découpe un carré au centre de l'image de la caméra
+    const cote = Math.min(video.videoWidth, video.videoHeight);
+    const x = (video.videoWidth - cote) / 2;
+    const y = (video.videoHeight - cote) / 2;
+    contexte.drawImage(video, x, y, cote, cote, 0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
+
+    // 🧠 La ligne magique : l'IA analyse l'image !
+    // Résultat : [{ className: "Mug", probability: 0.93 }, { className: "Badge", ... }, ...]
+    const predictions = await modele.predict(toile);
+
+    afficherResultat(predictions);
+  }
+
+  setTimeout(boucleDePrediction, INTERVALLE_PREDICTION);
+}
+
+
+/* -----------------------------------------------------------------
+   4. Afficher le résultat
+   ----------------------------------------------------------------- */
+
+// Crée une barre de progression par classe (appelé une seule fois)
+function creerBarres() {
+  $("barres").innerHTML = classes
+    .map(
+      (nom, i) => `
+      <div class="barre" id="barre-${i}">
+        <div class="barre-entete"><span>${nom}</span><span id="pourcent-${i}">0 %</span></div>
+        <div class="barre-fond"><div class="barre-remplie" id="rempli-${i}"></div></div>
+      </div>`
+    )
+    .join("");
+}
+
+function afficherResultat(predictions) {
+  // On cherche la prédiction avec le plus gros score
+  let meilleure = predictions[0];
+  for (const p of predictions) {
+    if (p.probability > meilleure.probability) meilleure = p;
+  }
+
+  // Mise à jour des barres
+  predictions.forEach((p, i) => {
+    const pourcent = Math.round(p.probability * 100);
+    $(`pourcent-${i}`).textContent = `${pourcent} %`;
+    $(`rempli-${i}`).style.width = `${pourcent}%`;
+    $(`barre-${i}`).classList.toggle("gagnante", p === meilleure);
+  });
+
+  // Mise à jour du résultat principal
+  if (meilleure.probability >= SEUIL_CONFIANCE) {
+    const infos = INFOS_CLASSES[meilleure.className] || INFOS_PAR_DEFAUT;
+    $("emoji").textContent = infos.emoji;
+    $("nom-objet").textContent = meilleure.className;
+    $("phrase-objet").textContent = infos.phrase;
+    derniereClasse = meilleure.className;
+  } else {
+    $("emoji").textContent = "🤔";
+    $("nom-objet").textContent = "Je ne suis pas sûr…";
+    $("phrase-objet").textContent = `Meilleure hypothèse : ${meilleure.className} (${Math.round(meilleure.probability * 100)} %)`;
+    derniereClasse = null;
+  }
+
+  verifierDefi();
+}
+
+
+/* -----------------------------------------------------------------
+   🎮 BONUS : le mode défi
+   L'appli choisit un objet au hasard : il faut le montrer
+   à la caméra avant la fin du chrono.
+   ----------------------------------------------------------------- */
+let defiEnCours = false;
+let cibleDefi = null;
+let tempsRestant = 0;
+let score = 0;
+let minuteurDefi = null;
+
+function lancerDefi() {
+  // On ne garde que les vrais objets (pas la classe "Rien")
+  const objets = classes.filter((c) => c !== CLASSE_RIEN);
+  if (objets.length === 0) return;
+
+  cibleDefi = objets[Math.floor(Math.random() * objets.length)];
+  tempsRestant = DUREE_DEFI;
+  defiEnCours = true;
+
+  $("zone-defi").classList.remove("cache", "bravo");
+  $("cible-defi").textContent = `${(INFOS_CLASSES[cibleDefi] || INFOS_PAR_DEFAUT).emoji} ${cibleDefi}`;
+  $("chrono-defi").textContent = tempsRestant;
+  $("bouton-defi").textContent = "⏹️ Arrêter le défi";
+
+  clearInterval(minuteurDefi);
+  minuteurDefi = setInterval(() => {
+    tempsRestant--;
+    $("chrono-defi").textContent = tempsRestant;
+    if (tempsRestant <= 0) {
+      // Temps écoulé : manche perdue, on enchaîne sur un autre objet
+      lancerDefi();
+    }
+  }, 1000);
+}
+
+function arreterDefi() {
+  defiEnCours = false;
+  clearInterval(minuteurDefi);
+  $("zone-defi").classList.add("cache");
+  $("bouton-defi").textContent = "🎮 Mode défi";
+}
+
+function verifierDefi() {
+  if (defiEnCours && derniereClasse === cibleDefi) {
+    score++;
+    $("score-defi").textContent = score;
+    $("zone-defi").classList.add("bravo");
+    defiEnCours = false;
+    clearInterval(minuteurDefi);
+    // Petite pause pour savourer, puis manche suivante
+    setTimeout(lancerDefi, 1500);
+  }
+}
+
+
+/* -----------------------------------------------------------------
+   Indicateur en ligne / hors ligne
+   ----------------------------------------------------------------- */
+function majEtatReseau() {
+  const pastille = $("etat-reseau");
+  const enLigne = navigator.onLine;
+  pastille.textContent = enLigne ? "En ligne" : "Hors ligne ✈️";
+  pastille.classList.toggle("hors-ligne", !enLigne);
+}
+window.addEventListener("online", majEtatReseau);
+window.addEventListener("offline", majEtatReseau);
+
+
+/* -----------------------------------------------------------------
+   Boutons
+   ----------------------------------------------------------------- */
+$("bouton-demarrer").addEventListener("click", demarrerCamera);
+
+$("bouton-camera").addEventListener("click", () => {
+  cameraArriere = !cameraArriere;
+  demarrerCamera();
+});
+
+$("bouton-defi").addEventListener("click", () => {
+  if ($("zone-defi").classList.contains("cache")) {
+    score = 0;
+    $("score-defi").textContent = score;
+    lancerDefi();
+  } else {
+    arreterDefi();
+  }
+});
+
+
+/* -----------------------------------------------------------------
+   PWA : on enregistre le service worker (fichier sw.js)
+   C'est lui qui permet à l'appli de fonctionner hors ligne.
+   ----------------------------------------------------------------- */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then(() => console.log("✅ Service worker enregistré"))
+      .catch((e) => console.error("❌ Service worker :", e));
+  });
+}
+
+
+/* -----------------------------------------------------------------
+   C'est parti !
+   ----------------------------------------------------------------- */
+majEtatReseau();
+chargerModele();

@@ -1,0 +1,18 @@
+#truc que cree apple tout seul
+__MACOSX/
+._*
+.DS_Store
+
+#ignorer les PDF
+PDF/
+
+#fichiers temporaires
+*.log
+*.tmp
+
+#fichier qui se cree pendant qu'on change qqc
+*.swp
+
+#truc que parfois VS code crée pour les preferences etc 
+.vscode/
+

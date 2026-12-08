@@ -1,0 +1,54 @@
+# Pipeline CI/CD de VisionPoche
+# À chaque push sur la branche main :
+#   1. "verifier" : contrôle que l'appli n'est pas cassée
+#   2. "deployer" : si tout est OK, publie l'appli sur GitHub Pages (en HTTPS)
+# Pré-requis : Settings → Pages → Source : "GitHub Actions"
+
+name: Vérifier et déployer VisionPoche
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # permet aussi de lancer le pipeline à la main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Le manifeste est-il un JSON valide ?
+        run: python3 -m json.tool app/manifest.json > /dev/null
+
+      - name: Le modèle d'IA est-il présent ?
+        run: |
+          for f in model.json metadata.json; do
+            test -f "app/model/$f" || { echo "❌ Fichier manquant : app/model/$f (exporte ton modèle depuis Teachable Machine)"; exit 1; }
+          done
+          echo "✅ Modèle trouvé"
+
+      - name: Le JavaScript est-il sans erreur de syntaxe ?
+        run: |
+          node --check app/app.js
+          node --check app/sw.js
+
+  deployer:
+    needs: verifier # ne se lance QUE si "verifier" a réussi
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app
+      - id: deploiement
+        uses: actions/deploy-pages@v4
