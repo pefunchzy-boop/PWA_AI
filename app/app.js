@@ -13,6 +13,15 @@
    ⚙️ RÉGLAGES — c'est ici que tu peux expérimenter !
    ----------------------------------------------------------------- */
 
+// [MODIFICATION] Support de plusieurs modèles d'IA (de 2 à 3 modèles configurables)
+const MODELES_DISPONIBLES = [
+  { id: "default", nom: "Modèle principal (Objets de base)", chemin: "./model/" },
+  // Pour ajouter une 2ème ou 3ème IA, décommente et ajoute tes dossiers ici :
+  // { id: "modele2", nom: "Deuxième Modèle (Ex: Animaux / Outils)", chemin: "./model2/" },
+  // { id: "modele3", nom: "Troisième Modèle (Ex: Vêtements)", chemin: "./model3/" },
+];
+let dossierModeleActuel = "./model/";
+
 // [MODIFICATION] En dessous de ce score (0 = 0 %, 1 = 100 %), l'IA dit qu'elle n'est pas sûre.
 // Essaie 0.5 puis 0.95 : que se passe-t-il ?
 const SEUIL_CONFIANCE = 0.8;
