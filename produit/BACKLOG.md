@@ -62,6 +62,7 @@ partie defi S
 
 **Je m'engage à livrer les stories :** # , # , #
 M S S S 
+
 **Si j'ai le temps :** # , #
 CC
 ---
