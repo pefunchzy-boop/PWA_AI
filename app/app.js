@@ -225,6 +225,24 @@ let tempsRestant = 0;
 let score = 0;
 let minuteurDefi = null;
 
+// [MODIFICATION] Charger et afficher le meilleur score stocké dans le localStorage au démarrage
+function chargerMeilleurScore() {
+  const record = localStorage.getItem("visionpoche_meilleur_score") || 0;
+  const el = $("record-defi");
+  if (el) el.textContent = record;
+  return parseInt(record, 10);
+}
+
+// [MODIFICATION] Mettre à jour et sauvegarder le meilleur score dans le localStorage
+function verifierEtMettreAJourRecord(nouveauScore) {
+  const recordActuel = chargerMeilleurScore();
+  if (nouveauScore > recordActuel) {
+    localStorage.setItem("visionpoche_meilleur_score", nouveauScore);
+    const el = $("record-defi");
+    if (el) el.textContent = nouveauScore;
+  }
+}
+
 function lancerDefi() {
   // On ne garde que les vrais objets (pas la classe "Rien")
   const objets = classes.filter((c) => c !== CLASSE_RIEN);
@@ -261,6 +279,8 @@ function verifierDefi() {
   if (defiEnCours && derniereClasse === cibleDefi) {
     score++;
     $("score-defi").textContent = score;
+    // [MODIFICATION] Vérification et mise à jour du record dans le localStorage à chaque point gagné
+    verifierEtMettreAJourRecord(score);
     $("zone-defi").classList.add("bravo");
     defiEnCours = false;
     clearInterval(minuteurDefi);
@@ -349,6 +369,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   initialiserSelecteurModeles();
+  
+  // [MODIFICATION] Charger le meilleur score enregistré au démarrage de l'appli
+  chargerMeilleurScore();
 
   // [MODIFICATION] Rattachement de tous les écouteurs de boutons de l'application
   const btnDemarrer = $("bouton-demarrer");
