@@ -314,6 +314,80 @@ button.secondaire {
   }
 }
 
+/* [MODIFICATION] Styles du panneau administrateur secret (Konami Code) */
+.panneau-admin {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+  padding: 16px;
+}
+.panneau-admin.cache {
+  display: none;
+}
+.admin-contenu {
+  width: 100%;
+  max-width: 500px;
+  background: white;
+  color: var(--couleur-texte);
+  padding: 24px;
+  border-radius: var(--arrondi);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.admin-entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid var(--couleur-fond);
+  padding-bottom: 12px;
+}
+.admin-entete h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: #dc2626; /* Rouge admin distinctif */
+}
+.admin-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.admin-section h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--couleur-principale);
+}
+.admin-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--couleur-discret);
+}
+.admin-classe-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--couleur-fond);
+  border-radius: 8px;
+  border: none;
+  color: var(--couleur-texte);
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.admin-classe-btn:hover {
+  background: #e2e8f0;
+  color: var(--couleur-principale);
+}
+
 footer {
   text-align: center;
   font-size: 0.75rem;

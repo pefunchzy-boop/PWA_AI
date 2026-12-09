@@ -414,6 +414,109 @@ document.addEventListener("DOMContentLoaded", () => {
       $("message-chargement").textContent = "Caméra arrêtée. Appuie pour redémarrer.";
     });
   }
+
+  // [MODIFICATION] Konami Code pour ouvrir le Panneau Admin secret (↑ ↑ ↓ ↓ ← → ← → B A)
+  const konamiCode = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+  let konamiIndex = 0;
+
+  window.addEventListener("keydown", (e) => {
+    const touche = e.key.toLowerCase();
+    const attendu = konamiCode[konamiIndex].toLowerCase();
+    
+    if (touche === attendu) {
+      konamiIndex++;
+      if (konamiIndex === konamiCode.length) {
+        ouvrirPanneauAdmin();
+        konamiIndex = 0;
+      }
+    } else {
+      konamiIndex = 0;
+      if (touche === konamiCode[0].toLowerCase()) konamiIndex = 1;
+    }
+  });
+
+  function ouvrirPanneauAdmin() {
+    const panneau = $("panneau-admin");
+    if (!panneau) return;
+    panneau.classList.remove("cache");
+
+    // Remplir l'input du record actuel
+    const inputRecord = $("input-admin-record");
+    if (inputRecord) {
+      inputRecord.value = localStorage.getItem("visionpoche_meilleur_score") || 0;
+    }
+
+    // Remplir la liste des classes pour simuler des prédictions / duper l'IA
+    const listeClassesDiv = $("admin-liste-classes");
+    if (listeClassesDiv) {
+      if (!classes || classes.length === 0) {
+        listeClassesDiv.innerHTML = "<p class='admin-desc'>Aucun modèle chargé ou aucune classe disponible.</p>";
+      } else {
+        listeClassesDiv.innerHTML = classes.map(nom => {
+          const info = INFOS_CLASSES[nom] || INFOS_PAR_DEFAUT;
+          return `
+            <button type="button" class="admin-classe-btn" data-classe="${nom}">
+              <span>${info.emoji} ${nom}</span>
+              <small style="color: var(--couleur-principale);">Simuler 100% ⚡</small>
+            </button>
+          `;
+        }).join("");
+
+        // Écouter les clics sur chaque classe pour simuler la prédiction
+        listeClassesDiv.querySelectorAll(".admin-classe-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const nomClasse = btn.getAttribute("data-classe");
+            simulerPredictionAdmin(nomClasse);
+          });
+        });
+      }
+    }
+  }
+
+  // Fonction pour simuler une prédiction de 100% sur une classe choisie
+  function simulerPredictionAdmin(nomClasse) {
+    if (!classes || classes.length === 0) return;
+    const predictionsSimulees = classes.map(c => ({
+      className: c,
+      probability: c === nomClasse ? 1.0 : 0.0
+    }));
+    afficherResultat(predictionsSimulees);
+    // Fermer le panneau admin pour voir le résultat immédiatement
+    const panneau = $("panneau-admin");
+    if (panneau) panneau.classList.add("cache");
+  }
+
+  // Bouton fermer admin
+  const btnFermerAdmin = $("bouton-fermer-admin");
+  if (btnFermerAdmin) {
+    btnFermerAdmin.addEventListener("click", () => {
+      $("panneau-admin").classList.add("cache");
+    });
+  }
+
+  const panneauAdmin = $("panneau-admin");
+  if (panneauAdmin) {
+    panneauAdmin.addEventListener("click", (e) => {
+      if (e.target === panneauAdmin) {
+        panneauAdmin.classList.add("cache");
+      }
+    });
+  }
+
+  // Validation du record admin
+  const btnValiderRecord = $("bouton-admin-valider-record");
+  if (btnValiderRecord) {
+    btnValiderRecord.addEventListener("click", () => {
+      const val = parseInt($("input-admin-record").value, 10);
+      if (!isNaN(val) && val >= 0) {
+        localStorage.setItem("visionpoche_meilleur_score", val);
+        const el = $("record-defi");
+        if (el) el.textContent = val;
+        alert(`✅ Record mis à jour à ${val} avec succès !`);
+        $("panneau-admin").classList.add("cache");
+      }
+    });
+  }
 });
 
 majEtatReseau();
