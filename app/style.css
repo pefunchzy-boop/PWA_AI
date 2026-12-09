@@ -197,6 +197,123 @@ button.secondaire {
 }
 .actions { display: flex; justify-content: center; }
 
+/* [MODIFICATION] Styles du bouton d'ouverture du menu dans le header */
+.bouton-menu {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  padding: 6px 12px;
+  font-size: 0.9rem;
+  border-radius: 8px;
+}
+.bouton-menu:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* [MODIFICATION] Panneau de menu responsive (Plein écran sur mobile, Tiroir à droite sur bureau/laptop) */
+.panneau-menu {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  display: flex;
+  justify-content: flex-end; /* Par défaut sur mobile/général, se positionne à droite si transformé */
+  backdrop-filter: blur(4px);
+}
+.panneau-menu.cache {
+  display: none;
+}
+
+.menu-contenu {
+  width: 100%; /* Plein écran sur mobile */
+  height: 100%;
+  background: white;
+  color: var(--couleur-texte);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.15);
+}
+
+.menu-entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid var(--couleur-fond);
+  padding-bottom: 12px;
+}
+.menu-entete h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  color: var(--couleur-principale);
+}
+.bouton-fermer {
+  background: transparent;
+  color: var(--couleur-texte);
+  font-size: 1.5rem;
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+.bouton-fermer:hover {
+  background: var(--couleur-fond);
+}
+
+.menu-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.menu-section h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--couleur-principale);
+}
+.menu-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--couleur-discret);
+}
+
+.liste-modeles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.modele-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--couleur-fond);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+.modele-option:hover {
+  background: #e2e8f0;
+}
+
+.pwa-steps {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--couleur-discret);
+}
+
+/* [MODIFICATION] Sur ordinateur (min-width: 768px), le menu devient un tiroir élégant sur le bord droit */
+@media (min-width: 768px) {
+  .menu-contenu {
+    width: 420px; /* Largeur fixe du tiroir sur grand écran */
+    border-top-left-radius: var(--arrondi);
+    border-bottom-left-radius: var(--arrondi);
+  }
+}
+
 footer {
   text-align: center;
   font-size: 0.75rem;

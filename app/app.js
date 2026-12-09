@@ -13,8 +13,47 @@
    ⚙️ RÉGLAGES — c'est ici que tu peux expérimenter !
    ----------------------------------------------------------------- */
 
-// Dossier où se trouvent model.json, metadata.json et weights.bin
-const DOSSIER_MODELE = "./model/";
+// [MODIFICATION] Gestion des écouteurs pour le menu et le changement de modèle
+$("bouton-menu").addEventListener("click", () => {
+  $("panneau-menu").classList.remove("cache");
+});
+
+$("bouton-fermer-menu").addEventListener("click", () => {
+  $("panneau-menu").classList.add("cache");
+});
+
+// Fermer le menu si on clique en dehors du contenu
+$("panneau-menu").addEventListener("click", (e) => {
+  if (e.target === $("panneau-menu")) {
+    $("panneau-menu").classList.add("cache");
+  }
+});
+
+// Génération dynamique des options de modèles dans le menu
+function initialiserSelecteurModeles() {
+  const conteneur = $("liste-modeles");
+  if (!conteneur) return;
+  conteneur.innerHTML = MODELES_DISPONIBLES.map(m => `
+    <label class="modele-option">
+      <input type="radio" name="choix-modele" value="${m.chemin}" ${m.chemin === dossierModeleActuel ? "checked" : ""}>
+      <span>${m.nom}</span>
+    </label>
+  `).join("");
+
+  // Écouter le changement de modèle
+  conteneur.querySelectorAll("input[name='choix-modele']").forEach(input => {
+    input.addEventListener("change", async (e) => {
+      dossierModeleActuel = e.target.value;
+      $("message-chargement").textContent = "Chargement du nouveau modèle...";
+      $("ecran-accueil").classList.remove("cache");
+      await chargerModele();
+      $("panneau-menu").classList.add("cache");
+    });
+  });
+}
+
+// Appeler l'initialisation du sélecteur au démarrage
+initialiserSelecteurModeles();
 
 // En dessous de ce score (0 = 0 %, 1 = 100 %), l'IA dit qu'elle n'est pas sûre.
 // Essaie 0.5 puis 0.95 : que se passe-t-il ?
@@ -72,8 +111,8 @@ const $ = (id) => document.getElementById(id);
 async function chargerModele() {
   try {
     modele = await tmImage.load(
-      DOSSIER_MODELE + "model.json",
-      DOSSIER_MODELE + "metadata.json"
+      dossierModeleActuel + "model.json",
+      dossierModeleActuel + "metadata.json"
     );
     classes = modele.getClassLabels();
     console.log("✅ Modèle chargé. Classes :", classes);
@@ -119,6 +158,8 @@ async function demarrerCamera() {
   await video.play();
 
   $("ecran-accueil").classList.add("cache");
+  // [MODIFICATION] Afficher le bouton d'arrêt lorsque la caméra démarre
+  $("bouton-arreter").classList.remove("cache");
   $("bouton-camera").disabled = false;
   $("bouton-defi").disabled = false;
 
@@ -278,7 +319,18 @@ window.addEventListener("offline", majEtatReseau);
 /* -----------------------------------------------------------------
    Boutons
    ----------------------------------------------------------------- */
-$("bouton-demarrer").addEventListener("click", demarrerCamera);
+// [MODIFICATION] Événement pour le bouton d'arrêt de la caméra
+$("bouton-arreter").addEventListener("click", () => {
+  if (fluxCamera) {
+    fluxCamera.getTracks().forEach((piste) => piste.stop());
+    fluxCamera = null;
+  }
+  const video = $("video");
+  video.srcObject = null;
+  $("ecran-accueil").classList.remove("cache");
+  $("bouton-arreter").classList.add("cache");
+  $("message-chargement").textContent = "Caméra arrêtée. Appuie pour redémarrer.";
+});
 
 $("bouton-camera").addEventListener("click", () => {
   cameraArriere = !cameraArriere;
