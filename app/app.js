@@ -13,49 +13,7 @@
    ⚙️ RÉGLAGES — c'est ici que tu peux expérimenter !
    ----------------------------------------------------------------- */
 
-// [MODIFICATION] Gestion des écouteurs pour le menu et le changement de modèle
-$("bouton-menu").addEventListener("click", () => {
-  $("panneau-menu").classList.remove("cache");
-});
-
-$("bouton-fermer-menu").addEventListener("click", () => {
-  $("panneau-menu").classList.add("cache");
-});
-
-// Fermer le menu si on clique en dehors du contenu
-$("panneau-menu").addEventListener("click", (e) => {
-  if (e.target === $("panneau-menu")) {
-    $("panneau-menu").classList.add("cache");
-  }
-});
-
-// Génération dynamique des options de modèles dans le menu
-function initialiserSelecteurModeles() {
-  const conteneur = $("liste-modeles");
-  if (!conteneur) return;
-  conteneur.innerHTML = MODELES_DISPONIBLES.map(m => `
-    <label class="modele-option">
-      <input type="radio" name="choix-modele" value="${m.chemin}" ${m.chemin === dossierModeleActuel ? "checked" : ""}>
-      <span>${m.nom}</span>
-    </label>
-  `).join("");
-
-  // Écouter le changement de modèle
-  conteneur.querySelectorAll("input[name='choix-modele']").forEach(input => {
-    input.addEventListener("change", async (e) => {
-      dossierModeleActuel = e.target.value;
-      $("message-chargement").textContent = "Chargement du nouveau modèle...";
-      $("ecran-accueil").classList.remove("cache");
-      await chargerModele();
-      $("panneau-menu").classList.add("cache");
-    });
-  });
-}
-
-// Appeler l'initialisation du sélecteur au démarrage
-initialiserSelecteurModeles();
-
-// En dessous de ce score (0 = 0 %, 1 = 100 %), l'IA dit qu'elle n'est pas sûre.
+// [MODIFICATION] En dessous de ce score (0 = 0 %, 1 = 100 %), l'IA dit qu'elle n'est pas sûre.
 // Essaie 0.5 puis 0.95 : que se passe-t-il ?
 const SEUIL_CONFIANCE = 0.8;
 
@@ -365,5 +323,56 @@ if ("serviceWorker" in navigator) {
 /* -----------------------------------------------------------------
    C'est parti !
    ----------------------------------------------------------------- */
+// [MODIFICATION] Gestion des écouteurs pour le menu et le changement de modèle (placé à la fin pour que le DOM et la fonction $ soient prêts)
+document.addEventListener("DOMContentLoaded", () => {
+  const btnMenu = $("bouton-menu");
+  const panneauMenu = $("panneau-menu");
+  const btnFermerMenu = $("bouton-fermer-menu");
+
+  if (btnMenu && panneauMenu) {
+    btnMenu.addEventListener("click", () => {
+      panneauMenu.classList.remove("cache");
+    });
+  }
+
+  if (btnFermerMenu && panneauMenu) {
+    btnFermerMenu.addEventListener("click", () => {
+      panneauMenu.classList.add("cache");
+    });
+  }
+
+  if (panneauMenu) {
+    panneauMenu.addEventListener("click", (e) => {
+      if (e.target === panneauMenu) {
+        panneauMenu.classList.add("cache");
+      }
+    });
+  }
+
+  // Génération dynamique des options de modèles dans le menu
+  function initialiserSelecteurModeles() {
+    const conteneur = $("liste-modeles");
+    if (!conteneur) return;
+    conteneur.innerHTML = MODELES_DISPONIBLES.map(m => `
+      <label class="modele-option">
+        <input type="radio" name="choix-modele" value="${m.chemin}" ${m.chemin === dossierModeleActuel ? "checked" : ""}>
+        <span>${m.nom}</span>
+      </label>
+    `).join("");
+
+    conteneur.querySelectorAll("input[name='choix-modele']").forEach(input => {
+      input.addEventListener("change", async (e) => {
+        dossierModeleActuel = e.target.value;
+        $("message-chargement").textContent = "Chargement du nouveau modèle...";
+        $("ecran-accueil").classList.remove("cache");
+        await chargerModele();
+        panneauMenu.classList.add("cache");
+      });
+    });
+  }
+
+  initialiserSelecteurModeles();
+});
+
 majEtatReseau();
 chargerModele();
