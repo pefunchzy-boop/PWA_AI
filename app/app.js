@@ -284,38 +284,6 @@ window.addEventListener("offline", majEtatReseau);
 
 
 /* -----------------------------------------------------------------
-   Boutons
-   ----------------------------------------------------------------- */
-// [MODIFICATION] Événement pour le bouton d'arrêt de la caméra
-$("bouton-arreter").addEventListener("click", () => {
-  if (fluxCamera) {
-    fluxCamera.getTracks().forEach((piste) => piste.stop());
-    fluxCamera = null;
-  }
-  const video = $("video");
-  video.srcObject = null;
-  $("ecran-accueil").classList.remove("cache");
-  $("bouton-arreter").classList.add("cache");
-  $("message-chargement").textContent = "Caméra arrêtée. Appuie pour redémarrer.";
-});
-
-$("bouton-camera").addEventListener("click", () => {
-  cameraArriere = !cameraArriere;
-  demarrerCamera();
-});
-
-$("bouton-defi").addEventListener("click", () => {
-  if ($("zone-defi").classList.contains("cache")) {
-    score = 0;
-    $("score-defi").textContent = score;
-    lancerDefi();
-  } else {
-    arreterDefi();
-  }
-});
-
-
-/* -----------------------------------------------------------------
    PWA : on enregistre le service worker (fichier sw.js)
    C'est lui qui permet à l'appli de fonctionner hors ligne.
    ----------------------------------------------------------------- */
@@ -381,6 +349,48 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   initialiserSelecteurModeles();
+
+  // [MODIFICATION] Rattachement de tous les écouteurs de boutons de l'application
+  const btnDemarrer = $("bouton-demarrer");
+  if (btnDemarrer) {
+    btnDemarrer.addEventListener("click", demarrerCamera);
+  }
+
+  const btnCamera = $("bouton-camera");
+  if (btnCamera) {
+    btnCamera.addEventListener("click", () => {
+      cameraArriere = !cameraArriere;
+      demarrerCamera();
+    });
+  }
+
+  const btnDefi = $("bouton-defi");
+  if (btnDefi) {
+    btnDefi.addEventListener("click", () => {
+      if ($("zone-defi").classList.contains("cache")) {
+        score = 0;
+        $("score-defi").textContent = score;
+        lancerDefi();
+      } else {
+        arreterDefi();
+      }
+    });
+  }
+
+  const btnArreter = $("bouton-arreter");
+  if (btnArreter) {
+    btnArreter.addEventListener("click", () => {
+      if (fluxCamera) {
+        fluxCamera.getTracks().forEach((piste) => piste.stop());
+        fluxCamera = null;
+      }
+      const video = $("video");
+      if (video) video.srcObject = null;
+      $("ecran-accueil").classList.remove("cache");
+      btnArreter.classList.add("cache");
+      $("message-chargement").textContent = "Caméra arrêtée. Appuie pour redémarrer.";
+    });
+  }
 });
 
 majEtatReseau();
