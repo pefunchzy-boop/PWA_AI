@@ -106,14 +106,24 @@
 
   <!-- Conteneur pour grouper caméra et barres sur grand écran -->
   <div class="layout-principal"> <!-- [MODIFICATION] Groupe la caméra et les barres pour les afficher côte à côte sur bureau et en colonne sur mobile -->
-    <!-- Zone caméra -->
+    <!-- Zone caméra / photo -->
     <section class="camera">
-      <video id="video" playsinline muted></video>
-      <!-- [MODIFICATION] Bouton pour arrêter de filmer, placé par-dessus le flux vidéo -->
-      <button id="bouton-arreter" class="bouton-arreter cache" title="Arrêter la caméra">⏹️ Arrêter</button>
+      <video id="video" playsinline muted class="cache"></video>
+      <img id="apercu-photo" class="cache" alt="Photo capturée ou choisie">
+      <canvas id="canvas-photo" class="cache"></canvas>
+
+      <!-- Boutons d'action superposés -->
+      <button id="bouton-capturer" class="bouton-capturer cache" title="Prendre une photo">📸 Capturer la photo</button>
+      <button id="bouton-reprendre" class="bouton-reprendre cache" title="Reprendre une photo">🔄 Reprendre</button>
+      <button id="bouton-arreter" class="bouton-arreter cache" title="Fermer la caméra">⏹️ Fermer</button>
+
       <div id="ecran-accueil" class="ecran-accueil">
         <p id="message-chargement">Chargement de l'IA…</p>
-        <button id="bouton-demarrer" disabled>📷 Démarrer la caméra</button>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px;">
+          <button id="bouton-demarrer" disabled>📷 Ouvrir la caméra</button>
+          <button id="bouton-choisir-fichier" class="secondaire" style="background: white; color: var(--couleur-texte); border: 1px solid #ccc; padding: 10px 16px; border-radius: 999px; font-weight: 600; cursor: pointer;">📁 Choisir une image</button>
+          <input type="file" id="input-fichier" accept="image/*" class="cache">
+        </div>
       </div>
     </section>
 

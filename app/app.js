@@ -94,7 +94,6 @@ async function chargerModele() {
    2. Allumer la caméra
    ----------------------------------------------------------------- */
 async function demarrerCamera() {
-  // Si une caméra tournait déjà, on l'éteint d'abord
   if (fluxCamera) {
     fluxCamera.getTracks().forEach((piste) => piste.stop());
   }
@@ -107,145 +106,192 @@ async function demarrerCamera() {
   } catch (erreur) {
     console.error("❌ Caméra refusée :", erreur);
     $("message-chargement").innerHTML =
-      "📷 Accès à la caméra impossible.<br><small>Vérifie l'autorisation, et que l'appli " +
-      "est ouverte en <strong>https://</strong> ou sur <strong>localhost</strong>.</small>";
+      "📷 Accès à la caméra impossible.<br><small>Vérifie l'autorisation (HTTPS / localhost).</small>";
     return;
   }
 
   const video = $("video");
   video.srcObject = fluxCamera;
-  // Effet miroir pour la caméra selfie, plus naturel
   video.style.transform = cameraArriere ? "none" : "scaleX(-1)";
   await video.play();
 
   $("ecran-accueil").classList.add("cache");
-  // [MODIFICATION] Afficher le bouton d'arrêt lorsque la caméra démarre
+  video.classList.remove("cache");
+  $("apercu-photo").classList.add("cache");
+  $("bouton-capturer").classList.remove("cache");
   $("bouton-arreter").classList.remove("cache");
+  $("bouton-reprendre").classList.add("cache");
   $("bouton-camera").disabled = false;
   $("bouton-defi").disabled = false;
-
-  // On lance la boucle de prédiction (une seule fois)
-  if (!boucleLancee) {
-    boucleLancee = true;
-    boucleDePrediction();
-  }
 }
 
 
 /* -----------------------------------------------------------------
-   3. Demander à l'IA ce qu'elle voit, en boucle
+   3. Capturer ou choisir une photo, puis l'analyser une seule fois
    ----------------------------------------------------------------- */
-let boucleLancee = false;
-let classeSimuleeAdmin = null; // [MODIFICATION] Variable pour stocker la classe simulée en continu par l'admin
+let classeSimuleeAdmin = null;
 
-async function boucleDePrediction() {
+function capturerPhoto() {
   const video = $("video");
-
   if (video.readyState >= 2) {
-    // On découpe un carré au centre de l'image de la caméra
     const cote = Math.min(video.videoWidth, video.videoHeight);
     const x = (video.videoWidth - cote) / 2;
     const y = (video.videoHeight - cote) / 2;
     contexte.drawImage(video, x, y, cote, cote, 0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
 
-    let predictions = [];
+    // Afficher l'aperçu fixe de la photo
+    const dataUrl = toile.toDataURL("image/jpeg");
+    const apercu = $("apercu-photo");
+    apercu.src = dataUrl;
+    apercu.classList.remove("cache");
+    video.classList.add("cache");
 
-    // [MODIFICATION] Si l'admin simule une classe en continu, on force les prédictions
-    if (classeSimuleeAdmin) {
-      predictions = classes.map(c => ({
-        className: c,
-        probability: c === classeSimuleeAdmin ? 1.0 : 0.0
-      }));
-    } else {
-      // 🧠 L'IA analyse l'image avec MobileNet (Top 10 prédictions ImageNet)
-      try {
-        const rawPredictions = await modele.classify(toile, 10);
-
-        // Mappage large et addition des probabilités sur nos objets informatiques
-        const scores = {};
-        classes.forEach(c => { if (c !== "Rien") scores[c] = 0; });
-
-        rawPredictions.forEach(p => {
-          const name = p.className.toLowerCase();
-          const prob = p.probability;
-
-          if (name.includes("mouse")) {
-            scores["mouse"] += prob;
-          }
-          if (name.includes("keyboard") || name.includes("typewriter")) {
-            scores["keyboard"] += prob;
-          }
-          if (name.includes("monitor")) {
-            scores["monitor"] += prob;
-          }
-          if (name.includes("screen") || name.includes("television") || name.includes("tv")) {
-            scores["screen"] += prob;
-          }
-          if (name.includes("laptop")) {
-            scores["laptop"] += prob;
-          }
-          if (name.includes("notebook")) {
-            scores["notebook"] += prob;
-          }
-          if (name.includes("desktop") || name.includes("computer") || name.includes("workstation")) {
-            scores["desktop computer"] += prob;
-          }
-        });
-
-        // Trouver maxObjet (le score brut le plus élevé parmi les classes informatiques)
-        let maxObjet = 0;
-        classes.forEach(c => {
-          if (c !== "Rien" && scores[c] > maxObjet) {
-            maxObjet = scores[c];
-          }
-        });
-
-        let rienProb = 0;
-
-        // Si maxObjet < 0.04 : "Rien" à 0.90 et objets informatiques à 0
-        if (maxObjet < 0.04) {
-          rienProb = 0.90;
-          classes.forEach(c => {
-            if (c !== "Rien") scores[c] = 0;
-          });
-        } else {
-          // Sinon ("Rien" à 0) : normaliser les scores des classes informatiques entre eux (score / sommeObjets)
-          rienProb = 0;
-          let sommeObjets = 0;
-          classes.forEach(c => {
-            if (c !== "Rien") sommeObjets += scores[c];
-          });
-
-          if (sommeObjets > 0) {
-            classes.forEach(c => {
-              if (c !== "Rien") {
-                scores[c] = scores[c] / sommeObjets;
-              }
-            });
-          }
-        }
-
-        predictions = classes.map(c => {
-          if (c === "Rien") {
-            return { className: "Rien", probability: rienProb };
-          }
-          return { className: c, probability: scores[c] || 0 };
-        });
-
-        // Debug clair en console (Top 5 ImageNet et scores normalisés finaux)
-        const top5Debug = rawPredictions.slice(0, 5).map(p => `${p.className} (${(p.probability * 100).toFixed(1)}%)`).join(" | ");
-        const finalDebug = predictions.map(p => `${p.className}: ${(p.probability * 100).toFixed(1)}%`).join(" | ");
-        console.log(`🔍 [MobileNet Debug]\n  - Top 5 ImageNet: ${top5Debug}\n  - Scores finaux:  ${finalDebug}`);
-
-      } catch (e) {
-        console.error("Erreur de classification MobileNet :", e);
-      }
+    // Arrêter la caméra
+    if (fluxCamera) {
+      fluxCamera.getTracks().forEach((piste) => piste.stop());
+      fluxCamera = null;
     }
 
-    afficherResultat(predictions);
+    $("bouton-capturer").classList.add("cache");
+    $("bouton-arreter").classList.add("cache");
+    $("bouton-reprendre").classList.remove("cache");
+
+    // Lancer l'analyse unique de la photo
+    analyserImage();
+  }
+}
+
+function chargerFichierImage(e) {
+  const fichier = e.target.files[0];
+  if (!fichier) return;
+
+  const lecteur = new FileReader();
+  lecteur.onload = (evenement) => {
+    const img = new Image();
+    img.onload = () => {
+      const cote = Math.min(img.width, img.height);
+      const x = (img.width - cote) / 2;
+      const y = (img.height - cote) / 2;
+      contexte.clearRect(0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
+      contexte.drawImage(img, x, y, cote, cote, 0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
+
+      const apercu = $("apercu-photo");
+      apercu.src = toile.toDataURL("image/jpeg");
+      apercu.classList.remove("cache");
+      $("video").classList.add("cache");
+      $("ecran-accueil").classList.add("cache");
+      $("bouton-reprendre").classList.remove("cache");
+
+      analyserImage();
+    };
+    img.src = evenement.target.result;
+  };
+  lecteur.readAsDataURL(fichier);
+}
+
+function reprendrePhoto() {
+  const apercu = $("apercu-photo");
+  apercu.classList.add("cache");
+  apercu.src = "";
+  $("bouton-reprendre").classList.add("cache");
+  $("ecran-accueil").classList.remove("cache");
+  $("message-chargement").textContent = "Prêt à capturer ou choisir une photo !";
+
+  $("emoji").textContent = "🤔";
+  $("nom-objet").textContent = "En attente…";
+  $("phrase-objet").textContent = "";
+}
+
+async function analyserImage() {
+  let predictions = [];
+
+  if (classeSimuleeAdmin) {
+    predictions = classes.map(c => ({
+      className: c,
+      probability: c === classeSimuleeAdmin ? 1.0 : 0.0
+    }));
+  } else {
+    try {
+      // 🧠 L'IA analyse l'image fixe avec MobileNet (Top 10 prédictions ImageNet)
+      const rawPredictions = await modele.classify(toile, 10);
+
+      const scores = {};
+      classes.forEach(c => { if (c !== "Rien") scores[c] = 0; });
+
+      rawPredictions.forEach(p => {
+        const name = p.className.toLowerCase();
+        const prob = p.probability;
+
+        if (name.includes("mouse")) {
+          scores["mouse"] += prob;
+        }
+        if (name.includes("keyboard") || name.includes("typewriter")) {
+          scores["keyboard"] += prob;
+        }
+        if (name.includes("monitor")) {
+          scores["monitor"] += prob;
+        }
+        if (name.includes("screen") || name.includes("television") || name.includes("tv")) {
+          scores["screen"] += prob;
+        }
+        if (name.includes("laptop")) {
+          scores["laptop"] += prob;
+        }
+        if (name.includes("notebook")) {
+          scores["notebook"] += prob;
+        }
+        if (name.includes("desktop") || name.includes("computer") || name.includes("workstation")) {
+          scores["desktop computer"] += prob;
+        }
+      });
+
+      let maxObjet = 0;
+      classes.forEach(c => {
+        if (c !== "Rien" && scores[c] > maxObjet) {
+          maxObjet = scores[c];
+        }
+      });
+
+      let rienProb = 0;
+
+      if (maxObjet < 0.04) {
+        rienProb = 0.90;
+        classes.forEach(c => {
+          if (c !== "Rien") scores[c] = 0;
+        });
+      } else {
+        rienProb = 0;
+        let sommeObjets = 0;
+        classes.forEach(c => {
+          if (c !== "Rien") sommeObjets += scores[c];
+        });
+
+        if (sommeObjets > 0) {
+          classes.forEach(c => {
+            if (c !== "Rien") {
+              scores[c] = scores[c] / sommeObjets;
+            }
+          });
+        }
+      }
+
+      predictions = classes.map(c => {
+        if (c === "Rien") {
+          return { className: "Rien", probability: rienProb };
+        }
+        return { className: c, probability: scores[c] || 0 };
+      });
+
+      const top5Debug = rawPredictions.slice(0, 5).map(p => `${p.className} (${(p.probability * 100).toFixed(1)}%)`).join(" | ");
+      const finalDebug = predictions.map(p => `${p.className}: ${(p.probability * 100).toFixed(1)}%`).join(" | ");
+      console.log(`🔍 [MobileNet Analyse Unique]\n  - Top 5 ImageNet: ${top5Debug}\n  - Scores finaux:  ${finalDebug}`);
+
+    } catch (e) {
+      console.error("Erreur de classification MobileNet :", e);
+    }
   }
 
-  setTimeout(boucleDePrediction, INTERVALLE_PREDICTION);
+  afficherResultat(predictions);
 }
 
 
@@ -547,6 +593,25 @@ document.addEventListener("DOMContentLoaded", () => {
       btnArreter.classList.add("cache");
       $("message-chargement").textContent = "Caméra arrêtée. Appuie pour redémarrer.";
     });
+  }
+
+  const btnCapturer = $("bouton-capturer");
+  if (btnCapturer) {
+    btnCapturer.addEventListener("click", capturerPhoto);
+  }
+
+  const btnReprendre = $("bouton-reprendre");
+  if (btnReprendre) {
+    btnReprendre.addEventListener("click", reprendrePhoto);
+  }
+
+  const btnChoisirFichier = $("bouton-choisir-fichier");
+  const inputFichier = $("input-fichier");
+  if (btnChoisirFichier && inputFichier) {
+    btnChoisirFichier.addEventListener("click", () => {
+      inputFichier.click();
+    });
+    inputFichier.addEventListener("change", chargerFichierImage);
   }
 
   // [MODIFICATION] Konami Code pour ouvrir le Panneau Admin secret (↑ ↑ ↓ ↓ ← → ← → B A)
