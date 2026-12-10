@@ -118,11 +118,24 @@
 
   <!-- Mode défi (bonus) -->
     <section class="defi">
+      <!-- [MODIFICATION] Sélecteur de difficulté du mode défi -->
+      <div id="selection-difficulte" class="selection-difficulte" style="display: flex; gap: 10px; align-items: center; justify-content: center; margin-bottom: 12px;">
+        <label for="select-difficulte" style="font-weight: 600; font-size: 0.9rem;">Difficulté :</label>
+        <select id="select-difficulte" class="select-difficulte" style="padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc; font-weight: 600;">
+          <option value="facile">🟢 Facile (40s · 10 vies)</option>
+          <option value="moyen" selected>🟡 Moyen (20s · 5 vies)</option>
+          <option value="difficile">🟠 Difficile (10s · 5 vies)</option>
+          <option value="hardcore">🔴 Hardcore (7s · 1 vie)</option>
+        </select>
+      </div>
+
       <button id="bouton-defi" disabled>🎮 Mode défi</button>
       <div id="zone-defi" class="zone-defi cache">
-        <div>Trouve : <strong id="cible-defi">…</strong></div>
-        <!-- [MODIFICATION] Ajout de l'affichage du meilleur score (record) stocké dans le localStorage -->
-        <div>⏱️ <span id="chrono-defi">10</span> s · 🏆 Score : <span id="score-defi">0</span> · 👑 Record : <span id="record-defi">0</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+          <span>Trouve : <strong id="cible-defi">…</strong></span>
+          <span id="badge-difficulte" style="font-size: 0.75rem; background: rgba(0,0,0,0.1); padding: 2px 6px; border-radius: 6px; font-weight: 600;">Moyen</span>
+        </div>
+        <div>⏱️ <span id="chrono-defi">20</span> s · ❤️ Vies : <span id="vies-defi">5</span> · 🏆 Score : <span id="score-defi">0</span> · 👑 Record : <span id="record-defi">0</span></div>
       </div>
     </section>
 
