@@ -64,18 +64,7 @@
   <main>
   <!-- Conteneur pour grouper caméra et barres sur grand écran -->
   <div class="layout-principal"> <!-- [MODIFICATION] Groupe la caméra et les barres pour les afficher côte à côte sur bureau et en colonne sur mobile -->
-    <!-- Zone caméra -->
-    <section class="camera">
-      <video id="video" playsinline muted></video>
-      <!-- [MODIFICATION] Bouton pour arrêter de filmer, placé par-dessus le flux vidéo -->
-      <button id="bouton-arreter" class="bouton-arreter cache" title="Arrêter la caméra">⏹️ Arrêter</button>
-      <div id="ecran-accueil" class="ecran-accueil">
-        <p id="message-chargement">Chargement de l'IA…</p>
-        <button id="bouton-demarrer" disabled>📷 Démarrer la caméra</button>
-      </div>
-    </section>
-
-    <!-- [MODIFICATION] Panneau Admin secret placé directement à côté du retour caméra dans le layout principal -->
+      <!-- [MODIFICATION] Panneau Admin secret placé directement à côté du retour caméra dans le layout principal -->
     <div id="panneau-admin" class="panneau-admin cache">
       <div class="admin-contenu">
         <div class="admin-entete">
@@ -101,6 +90,18 @@
         </div>
       </div>
     </div>
+    <!-- Zone caméra -->
+    <section class="camera">
+      <video id="video" playsinline muted></video>
+      <!-- [MODIFICATION] Bouton pour arrêter de filmer, placé par-dessus le flux vidéo -->
+      <button id="bouton-arreter" class="bouton-arreter cache" title="Arrêter la caméra">⏹️ Arrêter</button>
+      <div id="ecran-accueil" class="ecran-accueil">
+        <p id="message-chargement">Chargement de l'IA…</p>
+        <button id="bouton-demarrer" disabled>📷 Démarrer la caméra</button>
+      </div>
+    </section>
+
+  
 
     <!-- Détail : une barre par classe -->
     <section id="barres" class="barres"></section>
