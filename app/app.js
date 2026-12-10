@@ -503,16 +503,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const inputRecordDifficile  = $("input-admin-record-difficile");
     const inputRecordHardcore   = $("input-admin-record-hardcore");
     if (inputRecordFacile) {
-      inputRecord.value = localStorage.getItem("visionpoche_record_facile") || 0;
+      inputRecordFacile.value = localStorage.getItem("visionpoche_record_facile") || 0;
     }
     if (inputRecordMoyen) {
-      inputRecord.value = localStorage.getItem("visionpoche_record_moyen") || 0;
+      inputRecordMoyen.value = localStorage.getItem("visionpoche_record_moyen") || 0;
     }
     if (inputRecordDifficile) {
-      inputRecord.value = localStorage.getItem("visionpoche_record_difficile") || 0;
+      inputRecordDifficile.value = localStorage.getItem("visionpoche_record_difficile") || 0;
     }
     if (inputRecordHardcore) {
-      inputRecord.value = localStorage.getItem("visionpoche_record_hardcore") || 0;
+      inputRecordHardcore.value = localStorage.getItem("visionpoche_record_hardcore") || 0;
     }
     
     rafraichirInterfaceAdmin();
@@ -579,20 +579,32 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Validation du record admin
-  const btnValiderRecord = $("bouton-admin-valider-record");
-  if (btnValiderRecord) {
-    btnValiderRecord.addEventListener("click", () => {
-      const val = parseInt($("input-admin-record").value, 10);
-      if (!isNaN(val) && val >= 0) {
-        localStorage.setItem("visionpoche_meilleur_score", val);
-        const el = $("record-defi");
-        if (el) el.textContent = val;
-        alert(`✅ Record mis à jour à ${val} avec succès !`);
-        $("panneau-admin").classList.add("cache");
-      }
-    });
-  }
+  // [MODIFICATION] Validation des records admin par difficulté
+  const attacherValidationRecord = (btnId, inputId, diffKey) => {
+    const btn = $(btnId);
+    if (btn) {
+      btn.addEventListener("click", () => {
+        const input = $(inputId);
+        if (input) {
+          const val = parseInt(input.value, 10);
+          if (!isNaN(val) && val >= 0) {
+            localStorage.setItem(getCleRecord(diffKey), val);
+            if (difficulteActuelle === diffKey) {
+              const el = $("record-defi");
+              if (el) el.textContent = val;
+            }
+            alert(`✅ Record (${diffKey}) mis à jour à ${val} avec succès !`);
+            $("panneau-admin").classList.add("cache");
+          }
+        }
+      });
+    }
+  };
+
+  attacherValidationRecord("bouton-admin-valider-facile", "input-admin-record-facile", "facile");
+  attacherValidationRecord("bouton-admin-valider-moyen", "input-admin-record-moyen", "moyen");
+  attacherValidationRecord("bouton-admin-valider-difficile", "input-admin-record-difficile", "difficile");
+  attacherValidationRecord("bouton-admin-valider-hardcore", "input-admin-record-hardcore", "hardcore");
 });
 
 majEtatReseau();
