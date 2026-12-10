@@ -62,49 +62,50 @@
   </div>
 
   <main>
-  <!-- Conteneur pour grouper caméra et barres sur grand écran -->
-  <div class="layout-principal"> <!-- [MODIFICATION] Groupe la caméra et les barres pour les afficher côte à côte sur bureau et en colonne sur mobile -->
-      <!-- [MODIFICATION] Panneau Admin secret placé directement à côté du retour caméra dans le layout principal -->
-    <div id="panneau-admin" class="panneau-admin cache">
-      <div class="admin-contenu">
-        <div class="admin-entete">
-          <h2>Panel Admin</h2>
-          <button id="bouton-fermer-admin" class="bouton-fermer">✕</button>
+  <!-- [MODIFICATION] Panneau Admin secret positionné en menu déroulant flottant sur la gauche -->
+  <div id="panneau-admin" class="panneau-admin cache">
+    <div class="admin-contenu">
+      <div class="admin-entete">
+        <h2>Panel Admin</h2>
+        <button id="bouton-fermer-admin" class="bouton-fermer">✕</button>
+      </div>
+      
+      <div class="admin-section">
+        <h3>Triche / Modifier le Record Défi</h3>
+        <p class="admin-desc">Modifie directement le meilleur score de la difficulté Facile enregistré dans le localStorage :</p>
+        <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
+          <input type="number" id="input-admin-record-facile" min="0" value="0" style="padding: 8px; border-radius: 8px; border: 1px solid #ccc; width: 100px;">
+          <button id="bouton-admin-valider-facile" style="padding: 8px 14px;">Définir</button>
         </div>
-        
-        <div class="admin-section">
-          <h3>Triche / Modifier le Record Défi</h3>
-          <p class="admin-desc">Modifie directement le meilleur score de la difficulté Facile enregistré dans le localStorage :</p>
-          <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
-            <input type="number" id="input-admin-record-facile" min="0" value="0" style="padding: 8px; border-radius: 8px; border: 1px solid #ccc; width: 100px;">
-            <button id="bouton-admin-valider-facile" style="padding: 8px 14px;">Définir</button>
-          </div>
-          <p class="admin-desc">Modifie directement le meilleur score de la difficulté Moyen enregistré dans le localStorage :</p>
-          <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
-            <input type="number" id="input-admin-record-moyen" min="0" value="0" style="padding: 8px; border-radius: 8px; border: 1px solid #ccc; width: 100px;">
-            <button id="bouton-admin-valider-moyen" style="padding: 8px 14px;">Définir</button>
-          </div>
-          <p class="admin-desc">Modifie directement le meilleur score de la difficulté Difficile enregistré dans le localStorage :</p>
-          <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
-            <input type="number" id="input-admin-record-difficile" min="0" value="0" style="padding: 8px; border-radius: 8px; border: 1px solid #ccc; width: 100px;">
-            <button id="bouton-admin-valider-difficile" style="padding: 8px 14px;">Définir</button>
-          </div>
-          <p class="admin-desc">Modifie directement le meilleur score de la difficulter hardcore enregistré dans le localStorage :</p>
-          <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
-            <input type="number" id="input-admin-record-hardcore" min="0" value="0" style="padding: 8px; border-radius: 8px; border: 1px solid #ccc; width: 100px;">
-            <button id="bouton-admin-valider-hardcore" style="padding: 8px 14px;">Définir</button>
-          </div>
+        <p class="admin-desc">Modifie directement le meilleur score de la difficulté Moyen enregistré dans le localStorage :</p>
+        <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
+          <input type="number" id="input-admin-record-moyen" min="0" value="0" style="padding: 8px; border-radius: 8px; border: 1px solid #ccc; width: 100px;">
+          <button id="bouton-admin-valider-moyen" style="padding: 8px 14px;">Définir</button>
         </div>
+        <p class="admin-desc">Modifie directement le meilleur score de la difficulté Difficile enregistré dans le localStorage :</p>
+        <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
+          <input type="number" id="input-admin-record-difficile" min="0" value="0" style="padding: 8px; border-radius: 8px; border: 1px solid #ccc; width: 100px;">
+          <button id="bouton-admin-valider-difficile" style="padding: 8px 14px;">Définir</button>
+        </div>
+        <p class="admin-desc">Modifie directement le meilleur score de la difficulter hardcore enregistré dans le localStorage :</p>
+        <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
+          <input type="number" id="input-admin-record-hardcore" min="0" value="0" style="padding: 8px; border-radius: 8px; border: 1px solid #ccc; width: 100px;">
+          <button id="bouton-admin-valider-hardcore" style="padding: 8px 14px;">Définir</button>
+        </div>
+      </div>
 
-        <div class="admin-section" style="margin-top: 16px;">
-          <h3>Duper l'IA (Simulation continue)</h3>
-          <p class="admin-desc">Force une reconnaissance d'objet en continu (ré-appuie pour désactiver) :</p>
-          <div id="admin-liste-classes" style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px;">
-            <!-- Injecté dynamiquement par JS -->
-          </div>
+      <div class="admin-section" style="margin-top: 16px;">
+        <h3>Duper l'IA (Simulation continue)</h3>
+        <p class="admin-desc">Force une reconnaissance d'objet en continu (ré-appuie pour désactiver) :</p>
+        <div id="admin-liste-classes" style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px;">
+          <!-- Injecté dynamiquement par JS -->
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- Conteneur pour grouper caméra et barres sur grand écran -->
+  <div class="layout-principal"> <!-- [MODIFICATION] Groupe la caméra et les barres pour les afficher côte à côte sur bureau et en colonne sur mobile -->
     <!-- Zone caméra -->
     <section class="camera">
       <video id="video" playsinline muted></video>
@@ -115,8 +116,6 @@
         <button id="bouton-demarrer" disabled>📷 Démarrer la caméra</button>
       </div>
     </section>
-
-  
 
     <!-- Détail : une barre par classe -->
     <section id="barres" class="barres"></section>
