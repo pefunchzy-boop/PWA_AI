@@ -10,7 +10,7 @@
    l'ancienne version en mémoire !
    ================================================================= */
 
-const VERSION_CACHE = "visionpoche-v1";
+const VERSION_CACHE = "visionpoche-v2";
 
 // Tous les fichiers à garder pour le mode hors ligne
 const FICHIERS_A_METTRE_EN_CACHE = [
@@ -22,10 +22,12 @@ const FICHIERS_A_METTRE_EN_CACHE = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./lib/tf.min.js",
-  "./lib/teachablemachine-image.min.js",
-  "./model/model.json",
-  "./model/metadata.json",
-  "./model/weights.bin",
+  "./lib/mobilenet.min.js",
+  "./models/mobilenet/model.json",
+  "./models/mobilenet/group1-shard1of4",
+  "./models/mobilenet/group1-shard2of4",
+  "./models/mobilenet/group1-shard3of4",
+  "./models/mobilenet/group1-shard4of4",
 ];
 
 

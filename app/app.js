@@ -15,12 +15,9 @@
 
 // [MODIFICATION] Support de plusieurs modèles d'IA (de 2 à 3 modèles configurables)
 const MODELES_DISPONIBLES = [
-  { id: "default", nom: "Modèle principal (Objets de base)", chemin: "./model/" },
-  // Pour ajouter une 2ème ou 3ème IA, décommente et ajoute tes dossiers ici :
-  // { id: "modele2", nom: "Deuxième Modèle (Ex: Animaux / Outils)", chemin: "./model2/" },
-  // { id: "modele3", nom: "Troisième Modèle (Ex: Vêtements)", chemin: "./model3/" },
+  { id: "mobilenet", nom: "MobileNetV2 (Objets informatiques)", chemin: "./models/mobilenet/" },
 ];
-let dossierModeleActuel = "./model/";
+let dossierModeleActuel = "./models/mobilenet/";
 
 // [MODIFICATION] En dessous de ce score (0 = 0 %, 1 = 100 %), l'IA dit qu'elle n'est pas sûre.
 // Essaie 0.5 puis 0.95 : que se passe-t-il ?
@@ -32,22 +29,19 @@ const INTERVALLE_PREDICTION = 200;
 // Durée d'une manche du mode défi, en secondes
 const DUREE_DEFI = 10;
 
-// Nom de la classe "rien / fond vide" dans Teachable Machine.
-// Elle est ignorée par le mode défi.
+// Nom de la classe "rien / fond vide".
 const CLASSE_RIEN = "Rien";
 
-// Emoji et phrase pour chaque classe.
-// ⚠️ Les noms doivent être EXACTEMENT ceux de tes classes dans Teachable Machine.
+// Emoji et phrase pour chaque classe d'objet informatique détectée par MobileNetV2.
 const INFOS_CLASSES = {
-  "stylo 4 couleur":     { emoji: "🖊️", phrase: "l'objet detester de tout profs !" },
-   "stylo de tableau":     { emoji: "🖊️", phrase: "l'objet preferer de tout profs !" },
-  "telephone":   { emoji: "🤳", phrase: "Indispensable pour entrer dans les locaux." },
-  "balle de nerf":   { emoji: "⚾", phrase: "objet dangereux pour les animaux." },
-  "bras":   { emoji: "🦾", phrase: "quels beau muscles." },
-  "gourde":   { emoji: "🥤", phrase: "en été il faut boire mais en hiver aussi." },
-  "clementine":   { emoji: "🍊", phrase: "quels sont les diff entre clementine et mandarine ?" },
-  "souris gaming": { emoji: "🖱️", phrase: "L'outil préféré des développeurs." },
-  "Rien":    { emoji: "🫥", phrase: "Montre-moi un objet !" },
+  "mouse":            { emoji: "🖱️", phrase: "L'outil indispensable pour cliquer partout !" },
+  "keyboard":         { emoji: "⌨️", phrase: "Pour taper du code toute la journée." },
+  "monitor":          { emoji: "🖥️", phrase: "Un bel écran pour afficher tes projets." },
+  "screen":           { emoji: "📺", phrase: "Ça brille et ça affiche des pixels !" },
+  "laptop":           { emoji: "💻", phrase: "Un ordinateur portable prêt à voyager." },
+  "notebook":         { emoji: "📓", phrase: "Un carnet de notes ou un ordi portable fin." },
+  "desktop computer": { emoji: "🖥️", phrase: "Une tour puissante pour le dev !" },
+  "Rien":             { emoji: "🫥", phrase: "Montre un objet informatique !" },
 };
 const INFOS_PAR_DEFAUT = { emoji: "🔍", phrase: "Objet reconnu." };
 
@@ -77,21 +71,21 @@ const $ = (id) => document.getElementById(id);
    ----------------------------------------------------------------- */
 async function chargerModele() {
   try {
-    modele = await tmImage.load(
-      dossierModeleActuel + "model.json",
-      dossierModeleActuel + "metadata.json"
-    );
-    classes = modele.getClassLabels();
-    console.log("✅ Modèle chargé. Classes :", classes);
+    modele = await mobilenet.load({
+      version: 2,
+      alpha: 1.0,
+      modelUrl: dossierModeleActuel + "model.json"
+    });
+    classes = ["mouse", "keyboard", "monitor", "screen", "laptop", "notebook", "desktop computer", "Rien"];
+    console.log("✅ MobileNetV2 chargé. Classes filtrées :", classes);
 
     creerBarres();
-    $("message-chargement").textContent = `IA prête ! Elle connaît ${classes.length} classes.`;
+    $("message-chargement").textContent = `IA prête ! MobileNetV2 actif (${classes.length - 1} objets informatiques).`;
     $("bouton-demarrer").disabled = false;
   } catch (erreur) {
-    console.error("❌ Impossible de charger le modèle :", erreur);
+    console.error("❌ Impossible de charger MobileNet :", erreur);
     $("message-chargement").innerHTML =
-      "😕 Aucun modèle trouvé.<br><small>Exporte ton modèle depuis Teachable Machine " +
-      "(onglet TensorFlow.js) et copie ses 3 fichiers dans <code>app/model/</code>.</small>";
+      "😕 Aucun modèle MobileNet trouvé.<br><small>Vérifie que les fichiers sont dans <code>app/models/mobilenet/</code>.</small>";
   }
 }
 
@@ -154,8 +148,7 @@ async function boucleDePrediction() {
     const y = (video.videoHeight - cote) / 2;
     contexte.drawImage(video, x, y, cote, cote, 0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
 
-    // 🧠 La ligne magique : l'IA analyse l'image !
-    let predictions = await modele.predict(toile);
+    let predictions = [];
 
     // [MODIFICATION] Si l'admin simule une classe en continu, on force les prédictions
     if (classeSimuleeAdmin) {
@@ -163,6 +156,23 @@ async function boucleDePrediction() {
         className: c,
         probability: c === classeSimuleeAdmin ? 1.0 : 0.0
       }));
+    } else {
+      // 🧠 L'IA analyse l'image avec MobileNet (Top 10 prédictions ImageNet)
+      try {
+        const rawPredictions = await modele.classify(toile, 10);
+        predictions = classes.map(nomClasse => {
+          if (nomClasse === "Rien") {
+            return { className: "Rien", probability: 0.1 };
+          }
+          const match = rawPredictions.find(p => p.className.toLowerCase().includes(nomClasse));
+          return {
+            className: nomClasse,
+            probability: match ? match.probability : 0.0
+          };
+        });
+      } catch (e) {
+        console.error("Erreur de classification MobileNet :", e);
+      }
     }
 
     afficherResultat(predictions);
