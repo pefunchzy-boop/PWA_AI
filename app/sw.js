@@ -10,7 +10,11 @@
    l'ancienne version en mémoire !
    ================================================================= */
 
+<<<<<<< Updated upstream
 const VERSION_CACHE = "visionpoche-v5";
+=======
+const VERSION_CACHE = "visionpoche-v6";
+>>>>>>> Stashed changes
 
 // Tous les fichiers à garder pour le mode hors ligne
 const FICHIERS_A_METTRE_EN_CACHE = [

@@ -91,8 +91,12 @@ async function chargerModele() {
 
 
 /* -----------------------------------------------------------------
-   2. Allumer la caméra
+   2. Allumer la caméra & Gestion des modes (Live vs Image unique)
    ----------------------------------------------------------------- */
+let modeActuel = "live"; // "live" ou "photo"
+let boucleLancee = false;
+let classeSimuleeAdmin = null;
+
 async function demarrerCamera() {
   if (fluxCamera) {
     fluxCamera.getTracks().forEach((piste) => piste.stop());
@@ -118,6 +122,7 @@ async function demarrerCamera() {
   $("ecran-accueil").classList.add("cache");
   video.classList.remove("cache");
   $("apercu-photo").classList.add("cache");
+<<<<<<< Updated upstream
   $("bouton-capturer").classList.remove("cache");
   $("bouton-arreter").classList.remove("cache");
   $("bouton-reprendre").classList.add("cache");
@@ -132,6 +137,29 @@ async function demarrerCamera() {
 let classeSimuleeAdmin = null;
 
 function capturerPhoto() {
+=======
+  $("bouton-camera").disabled = false;
+  $("bouton-defi").disabled = false;
+
+  if (modeActuel === "live") {
+    $("bouton-arreter").classList.remove("cache");
+    $("bouton-capturer").classList.add("cache");
+    $("bouton-reprendre").classList.add("cache");
+    if (!boucleLancee) {
+      boucleLancee = true;
+      boucleDePrediction();
+    }
+  } else {
+    $("bouton-arreter").classList.add("cache");
+    $("bouton-capturer").classList.remove("cache");
+    $("bouton-reprendre").classList.add("cache");
+    boucleLancee = false;
+  }
+}
+
+async function boucleDePrediction() {
+  if (modeActuel !== "live" || !boucleLancee) return;
+>>>>>>> Stashed changes
   const video = $("video");
   if (video.readyState >= 2) {
     const cote = Math.min(video.videoWidth, video.videoHeight);
@@ -139,6 +167,7 @@ function capturerPhoto() {
     const y = (video.videoHeight - cote) / 2;
     contexte.drawImage(video, x, y, cote, cote, 0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
 
+<<<<<<< Updated upstream
     // Afficher l'aperçu fixe de la photo
     const dataUrl = toile.toDataURL("image/jpeg");
     const apercu = $("apercu-photo");
@@ -292,6 +321,113 @@ async function analyserImage() {
   }
 
   afficherResultat(predictions);
+=======
+    await analyserImageSurToile();
+  }
+
+  if (modeActuel === "live" && boucleLancee) {
+    setTimeout(boucleDePrediction, INTERVALLE_PREDICTION);
+  }
+}
+
+async function analyserImageSurToile() {
+  let predictions = [];
+
+  if (classeSimuleeAdmin) {
+    predictions = classes.map(c => ({
+      className: c,
+      probability: c === classeSimuleeAdmin ? 1.0 : 0.0
+    }));
+  } else {
+    try {
+      const rawPredictions = await modele.classify(toile, 10);
+      const scores = {};
+      classes.forEach(c => { if (c !== "Rien") scores[c] = 0; });
+
+      rawPredictions.forEach(p => {
+        const name = p.className.toLowerCase();
+        const prob = p.probability;
+
+        if (name.includes("mouse")) scores["mouse"] += prob;
+        if (name.includes("keyboard") || name.includes("typewriter")) scores["keyboard"] += prob;
+        if (name.includes("monitor")) scores["monitor"] += prob;
+        if (name.includes("screen") || name.includes("television") || name.includes("tv")) scores["screen"] += prob;
+        if (name.includes("laptop")) scores["laptop"] += prob;
+        if (name.includes("notebook")) scores["notebook"] += prob;
+        if (name.includes("desktop") || name.includes("computer") || name.includes("workstation")) scores["desktop computer"] += prob;
+      });
+
+      let maxObjet = 0;
+      classes.forEach(c => {
+        if (c !== "Rien" && scores[c] > maxObjet) maxObjet = scores[c];
+      });
+
+      let rienProb = 0;
+      if (maxObjet < 0.04) {
+        rienProb = 0.90;
+        classes.forEach(c => { if (c !== "Rien") scores[c] = 0; });
+      } else {
+        rienProb = 0;
+        let sommeObjets = 0;
+        classes.forEach(c => { if (c !== "Rien") sommeObjets += scores[c]; });
+        if (sommeObjets > 0) {
+          classes.forEach(c => { if (c !== "Rien") scores[c] = scores[c] / sommeObjets; });
+        }
+      }
+
+      predictions = classes.map(c => {
+        if (c === "Rien") return { className: "Rien", probability: rienProb };
+        return { className: c, probability: scores[c] || 0 };
+      });
+    } catch (e) {
+      console.error("Erreur de classification :", e);
+    }
+  }
+
+  afficherResultat(predictions);
+}
+
+function basculerMode(nouveauMode) {
+  modeActuel = nouveauMode;
+  boucleLancee = false;
+
+  if (fluxCamera) {
+    fluxCamera.getTracks().forEach((piste) => piste.stop());
+    fluxCamera = null;
+  }
+  const video = $("video");
+  if (video) video.srcObject = null;
+
+  const apercu = $("apercu-photo");
+  if (apercu) {
+    apercu.classList.add("cache");
+    apercu.src = "";
+  }
+
+  $("ecran-accueil").classList.remove("cache");
+  $("bouton-capturer").classList.add("cache");
+  $("bouton-reprendre").classList.add("cache");
+  $("bouton-arreter").classList.add("cache");
+
+  const btnLive = $("btn-mode-live");
+  const btnPhoto = $("btn-mode-photo");
+  if (btnLive && btnPhoto) {
+    btnLive.classList.toggle("actif", modeActuel === "live");
+    btnPhoto.classList.toggle("actif", modeActuel === "photo");
+  }
+
+  if (modeActuel === "live") {
+    $("message-chargement").textContent = "Mode Live actif. Appuie pour démarrer !";
+    $("bouton-demarrer").textContent = "🔴 Démarrer le Live";
+  } else {
+    $("message-chargement").textContent = "Mode Image unique actif. Choisis une option :";
+    $("bouton-demarrer").textContent = "📷 Ouvrir la caméra";
+  }
+
+  $("emoji").textContent = "🤔";
+  $("nom-objet").textContent = "En attente…";
+  $("phrase-objet").textContent = "";
+>>>>>>> Stashed changes
 }
 
 
@@ -591,10 +727,12 @@ document.addEventListener("DOMContentLoaded", () => {
       if (video) video.srcObject = null;
       $("ecran-accueil").classList.remove("cache");
       btnArreter.classList.add("cache");
+      boucleLancee = false;
       $("message-chargement").textContent = "Caméra arrêtée. Appuie pour redémarrer.";
     });
   }
 
+<<<<<<< Updated upstream
   const btnCapturer = $("bouton-capturer");
   if (btnCapturer) {
     btnCapturer.addEventListener("click", capturerPhoto);
@@ -612,6 +750,13 @@ document.addEventListener("DOMContentLoaded", () => {
       inputFichier.click();
     });
     inputFichier.addEventListener("change", chargerFichierImage);
+=======
+  const btnModeLive = $("btn-mode-live");
+  const btnModePhoto = $("btn-mode-photo");
+  if (btnModeLive && btnModePhoto) {
+    btnModeLive.addEventListener("click", () => basculerMode("live"));
+    btnModePhoto.addEventListener("click", () => basculerMode("photo"));
+>>>>>>> Stashed changes
   }
 
   // [MODIFICATION] Konami Code pour ouvrir le Panneau Admin secret (↑ ↑ ↓ ↓ ← → ← → B A)
