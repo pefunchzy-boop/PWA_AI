@@ -160,16 +160,62 @@ async function boucleDePrediction() {
       // 🧠 L'IA analyse l'image avec MobileNet (Top 10 prédictions ImageNet)
       try {
         const rawPredictions = await modele.classify(toile, 10);
-        predictions = classes.map(nomClasse => {
-          if (nomClasse === "Rien") {
-            return { className: "Rien", probability: 0.1 };
+        
+        // Debug : Afficher en console les 3 meilleures prédictions brutes de MobileNet
+        console.log("🔍 Top 3 ImageNet :", rawPredictions.slice(0, 3).map(p => `${p.className} (${Math.round(p.probability * 100)}%)`).join(" | "));
+
+        // Mappage large des labels ImageNet sur nos objets informatiques
+        const scores = {};
+        classes.forEach(c => { if (c !== "Rien") scores[c] = 0; });
+
+        rawPredictions.forEach(p => {
+          const name = p.className.toLowerCase();
+          const prob = p.probability;
+
+          if (name.includes("mouse")) {
+            scores["mouse"] = Math.max(scores["mouse"], prob);
           }
-          const match = rawPredictions.find(p => p.className.toLowerCase().includes(nomClasse));
-          return {
-            className: nomClasse,
-            probability: match ? match.probability : 0.0
-          };
+          if (name.includes("keyboard") || name.includes("typewriter")) {
+            scores["keyboard"] = Math.max(scores["keyboard"], prob);
+          }
+          if (name.includes("monitor")) {
+            scores["monitor"] = Math.max(scores["monitor"], prob);
+          }
+          if (name.includes("screen") || name.includes("television") || name.includes("tv")) {
+            scores["screen"] = Math.max(scores["screen"], prob);
+          }
+          if (name.includes("laptop")) {
+            scores["laptop"] = Math.max(scores["laptop"], prob);
+          }
+          if (name.includes("notebook")) {
+            scores["notebook"] = Math.max(scores["notebook"], prob);
+          }
+          if (name.includes("desktop") || name.includes("computer") || name.includes("workstation")) {
+            scores["desktop computer"] = Math.max(scores["desktop computer"], prob);
+          }
         });
+
+        // Trouver le score max parmi tous les objets informatiques
+        let maxObjProb = 0;
+        classes.forEach(c => {
+          if (c !== "Rien" && scores[c] > maxObjProb) {
+            maxObjProb = scores[c];
+          }
+        });
+
+        // Calcul dynamique de "Rien" : réactif et logique
+        let rienProb = Math.max(0, 1 - (maxObjProb * 1.4));
+        if (maxObjProb < 0.05) {
+          rienProb = 0.95;
+        }
+
+        predictions = classes.map(c => {
+          if (c === "Rien") {
+            return { className: "Rien", probability: rienProb };
+          }
+          return { className: c, probability: scores[c] || 0 };
+        });
+
       } catch (e) {
         console.error("Erreur de classification MobileNet :", e);
       }
