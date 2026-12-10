@@ -142,6 +142,7 @@ async function demarrerCamera() {
    3. Demander à l'IA ce qu'elle voit, en boucle
    ----------------------------------------------------------------- */
 let boucleLancee = false;
+let classeSimuleeAdmin = null; // [MODIFICATION] Variable pour stocker la classe simulée en continu par l'admin
 
 async function boucleDePrediction() {
   const video = $("video");
@@ -154,8 +155,15 @@ async function boucleDePrediction() {
     contexte.drawImage(video, x, y, cote, cote, 0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
 
     // 🧠 La ligne magique : l'IA analyse l'image !
-    // Résultat : [{ className: "Mug", probability: 0.93 }, { className: "Badge", ... }, ...]
-    const predictions = await modele.predict(toile);
+    let predictions = await modele.predict(toile);
+
+    // [MODIFICATION] Si l'admin simule une classe en continu, on force les prédictions
+    if (classeSimuleeAdmin) {
+      predictions = classes.map(c => ({
+        className: c,
+        probability: c === classeSimuleeAdmin ? 1.0 : 0.0
+      }));
+    }
 
     afficherResultat(predictions);
   }
@@ -446,44 +454,51 @@ document.addEventListener("DOMContentLoaded", () => {
       inputRecord.value = localStorage.getItem("visionpoche_meilleur_score") || 0;
     }
 
-    // Remplir la liste des classes pour simuler des prédictions / duper l'IA
-    const listeClassesDiv = $("admin-liste-classes");
-    if (listeClassesDiv) {
-      if (!classes || classes.length === 0) {
-        listeClassesDiv.innerHTML = "<p class='admin-desc'>Aucun modèle chargé ou aucune classe disponible.</p>";
-      } else {
-        listeClassesDiv.innerHTML = classes.map(nom => {
-          const info = INFOS_CLASSES[nom] || INFOS_PAR_DEFAUT;
-          return `
-            <button type="button" class="admin-classe-btn" data-classe="${nom}">
-              <span>${info.emoji} ${nom}</span>
-              <small style="color: var(--couleur-principale);">Simuler 100% ⚡</small>
-            </button>
-          `;
-        }).join("");
+    rafraichirInterfaceAdmin();
+  }
 
-        // Écouter les clics sur chaque classe pour simuler la prédiction
-        listeClassesDiv.querySelectorAll(".admin-classe-btn").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const nomClasse = btn.getAttribute("data-classe");
-            simulerPredictionAdmin(nomClasse);
-          });
+  function rafraichirInterfaceAdmin() {
+    // Remplir la liste des classes pour simuler des prédictions en continu / duper l'IA
+    const listeClassesDiv = $("admin-liste-classes");
+    if (!listeClassesDiv) return;
+
+    if (!classes || classes.length === 0) {
+      listeClassesDiv.innerHTML = "<p class='admin-desc'>Aucun modèle chargé ou aucune classe disponible.</p>";
+    } else {
+      listeClassesDiv.innerHTML = classes.map(nom => {
+        const info = INFOS_CLASSES[nom] || INFOS_PAR_DEFAUT;
+        const estActif = (classeSimuleeAdmin === nom);
+        return `
+          <button type="button" class="admin-classe-btn ${estActif ? 'actif' : ''}" data-classe="${nom}">
+            <span>${info.emoji} ${nom}</span>
+            <small style="color: ${estActif ? '#ffed4a' : 'var(--couleur-principale)'};">${estActif ? 'Actif ⚡ (Cliquer pour couper)' : 'Simuler 100% ⚡'}</small>
+          </button>
+        `;
+      }).join("");
+
+      // Écouter les clics sur chaque classe pour basculer la simulation en continu
+      listeClassesDiv.querySelectorAll(".admin-classe-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const nomClasse = btn.getAttribute("data-classe");
+          simulerPredictionAdmin(nomClasse);
         });
-      }
+      });
     }
   }
 
-  // Fonction pour simuler une prédiction de 100% sur une classe choisie
+  // [MODIFICATION] Fonction pour basculer (toggle) la simulation continue sur une classe
   function simulerPredictionAdmin(nomClasse) {
     if (!classes || classes.length === 0) return;
-    const predictionsSimulees = classes.map(c => ({
-      className: c,
-      probability: c === nomClasse ? 1.0 : 0.0
-    }));
-    afficherResultat(predictionsSimulees);
-    // Fermer le panneau admin pour voir le résultat immédiatement
-    const panneau = $("panneau-admin");
-    if (panneau) panneau.classList.add("cache");
+    
+    if (classeSimuleeAdmin === nomClasse) {
+      // Si on reclique sur la même classe active, on désactive la simulation
+      classeSimuleeAdmin = null;
+    } else {
+      // Sinon, on active la simulation en continu pour cette classe
+      classeSimuleeAdmin = nomClasse;
+    }
+
+    rafraichirInterfaceAdmin();
   }
 
   // Bouton fermer admin

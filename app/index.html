@@ -75,6 +75,33 @@
       </div>
     </section>
 
+    <!-- [MODIFICATION] Panneau Admin secret placé directement à côté du retour caméra dans le layout principal -->
+    <div id="panneau-admin" class="panneau-admin cache">
+      <div class="admin-contenu">
+        <div class="admin-entete">
+          <h2>Panel Admin</h2>
+          <button id="bouton-fermer-admin" class="bouton-fermer">✕</button>
+        </div>
+        
+        <div class="admin-section">
+          <h3>Triche / Modifier le Record Défi</h3>
+          <p class="admin-desc">Modifie directement le meilleur score enregistré dans le localStorage :</p>
+          <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
+            <input type="number" id="input-admin-record" min="0" value="0" style="padding: 8px; border-radius: 8px; border: 1px solid #ccc; width: 100px;">
+            <button id="bouton-admin-valider-record" style="padding: 8px 14px;">Définir</button>
+          </div>
+        </div>
+
+        <div class="admin-section" style="margin-top: 16px;">
+          <h3>Duper l'IA (Simulation continue)</h3>
+          <p class="admin-desc">Force une reconnaissance d'objet en continu (ré-appuie pour désactiver) :</p>
+          <div id="admin-liste-classes" style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px;">
+            <!-- Injecté dynamiquement par JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Détail : une barre par classe -->
     <section id="barres" class="barres"></section>
   </div>
@@ -97,33 +124,6 @@
         <div>⏱️ <span id="chrono-defi">10</span> s · 🏆 Score : <span id="score-defi">0</span> · 👑 Record : <span id="record-defi">0</span></div>
       </div>
     </section>
-
-    <!-- [MODIFICATION] Panneau Admin secret (Konami Code) -->
-    <div id="panneau-admin" class="panneau-admin cache">
-      <div class="admin-contenu">
-        <div class="admin-entete">
-          <h2>Panel Admin</h2>
-          <button id="bouton-fermer-admin" class="bouton-fermer">✕</button>
-        </div>
-        
-        <div class="admin-section">
-          <h3>Triche / Modifier le Record Défi</h3>
-          <p class="admin-desc">Modifie directement le meilleur score enregistré dans le localStorage :</p>
-          <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
-            <input type="number" id="input-admin-record" min="0" value="0" style="padding: 8px; border-radius: 8px; border: 1px solid #ccc; width: 100px;">
-            <button id="bouton-admin-valider-record" style="padding: 8px 14px;">Définir le record</button>
-          </div>
-        </div>
-
-        <div class="admin-section" style="margin-top: 20px;">
-          <h3>Duper l'IA (Simulation de prédiction)</h3>
-          <p class="admin-desc">Force une reconnaissance d'objet ou valide instantanément le défi en cours :</p>
-          <div id="admin-liste-classes" style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px;">
-            <!-- Injecté dynamiquement par JS -->
-          </div>
-        </div>
-      </div>
-    </div>
 
     <div class="actions">
       <button id="bouton-camera" class="secondaire" disabled>🔄 Changer de caméra</button>
