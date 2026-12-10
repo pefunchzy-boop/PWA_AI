@@ -314,16 +314,22 @@ button.secondaire {
   }
 }
 
-/* [MODIFICATION] Styles du panneau administrateur secret (apparaît à côté du retour caméra) */
+/* [MODIFICATION] Styles du panneau administrateur secret (menu déroulant flottant sur la gauche sans impacter la caméra) */
 .panneau-admin {
+  position: fixed;
+  left: 16px;
+  top: 70px;
+  width: 340px;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
   background: white;
   border-radius: var(--arrondi);
   padding: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
   gap: 16px;
-  flex: 1;
+  z-index: 2000;
 }
 .panneau-admin.cache {
   display: none !important;

@@ -227,25 +227,41 @@ function afficherResultat(predictions) {
    L'appli choisit un objet au hasard : il faut le montrer
    à la caméra avant la fin du chrono.
    ----------------------------------------------------------------- */
+// [MODIFICATION] Configuration des difficultés et système de vies
+const DIFFICULTES = {
+  facile: { nom: "Facile", duree: 40, vies: 10 },
+  moyen: { nom: "Moyen", duree: 20, vies: 5 },
+  difficile: { nom: "Difficile", duree: 10, vies: 5 },
+  hardcore: { nom: "Hardcore", duree: 7, vies: 1 }
+};
+let difficulteActuelle = "moyen";
+let viesRestantes = 5;
 let defiEnCours = false;
 let cibleDefi = null;
 let tempsRestant = 0;
 let score = 0;
 let minuteurDefi = null;
 
-// [MODIFICATION] Charger et afficher le meilleur score stocké dans le localStorage au démarrage
+// [MODIFICATION] Clé de stockage unique par difficulté dans le localStorage
+function getCleRecord(diff) {
+  return `visionpoche_record_${diff}`;
+}
+
+// [MODIFICATION] Charger et afficher le meilleur score stocké dans le localStorage pour la difficulté active
 function chargerMeilleurScore() {
-  const record = localStorage.getItem("visionpoche_meilleur_score") || 0;
+  const cle = getCleRecord(difficulteActuelle);
+  const record = localStorage.getItem(cle) || 0;
   const el = $("record-defi");
   if (el) el.textContent = record;
   return parseInt(record, 10);
 }
 
-// [MODIFICATION] Mettre à jour et sauvegarder le meilleur score dans le localStorage
+// [MODIFICATION] Mettre à jour et sauvegarder le meilleur score dans le localStorage par difficulté
 function verifierEtMettreAJourRecord(nouveauScore) {
+  const cle = getCleRecord(difficulteActuelle);
   const recordActuel = chargerMeilleurScore();
   if (nouveauScore > recordActuel) {
-    localStorage.setItem("visionpoche_meilleur_score", nouveauScore);
+    localStorage.setItem(cle, nouveauScore);
     const el = $("record-defi");
     if (el) el.textContent = nouveauScore;
   }
@@ -257,21 +273,35 @@ function lancerDefi() {
   if (objets.length === 0) return;
 
   cibleDefi = objets[Math.floor(Math.random() * objets.length)];
-  tempsRestant = DUREE_DEFI;
+  const cfg = DIFFICULTES[difficulteActuelle] || DIFFICULTES.moyen;
+  tempsRestant = cfg.duree;
   defiEnCours = true;
 
   $("zone-defi").classList.remove("cache", "bravo");
   $("cible-defi").textContent = `${(INFOS_CLASSES[cibleDefi] || INFOS_PAR_DEFAUT).emoji} ${cibleDefi}`;
   $("chrono-defi").textContent = tempsRestant;
+  $("vies-defi").textContent = viesRestantes;
+  $("badge-difficulte").textContent = cfg.nom;
   $("bouton-defi").textContent = "⏹️ Arrêter le défi";
+  
+  const sel = $("selection-difficulte");
+  if (sel) sel.style.display = "none";
 
   clearInterval(minuteurDefi);
   minuteurDefi = setInterval(() => {
     tempsRestant--;
     $("chrono-defi").textContent = tempsRestant;
     if (tempsRestant <= 0) {
-      // Temps écoulé : manche perdue, on enchaîne sur un autre objet
-      lancerDefi();
+      // [MODIFICATION] Temps écoulé : perte d'une vie
+      viesRestantes--;
+      $("vies-defi").textContent = viesRestantes;
+      if (viesRestantes <= 0) {
+        arreterDefi();
+        alert(`💥 Game Over ! Plus de vies.\nScore final (${cfg.nom}) : ${score}`);
+      } else {
+        // Enchaîner sur un autre objet avec le temps réinitialisé
+        lancerDefi();
+      }
     }
   }, 1000);
 }
@@ -281,6 +311,8 @@ function arreterDefi() {
   clearInterval(minuteurDefi);
   $("zone-defi").classList.add("cache");
   $("bouton-defi").textContent = "🎮 Mode défi";
+  const sel = $("selection-difficulte");
+  if (sel) sel.style.display = "flex";
 }
 
 function verifierDefi() {
@@ -395,12 +427,29 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const selectDiff = $("select-difficulte");
+  if (selectDiff) {
+    selectDiff.addEventListener("change", (e) => {
+      difficulteActuelle = e.target.value;
+      chargerMeilleurScore();
+    });
+  }
+
   const btnDefi = $("bouton-defi");
   if (btnDefi) {
     btnDefi.addEventListener("click", () => {
       if ($("zone-defi").classList.contains("cache")) {
+        const selectEl = $("select-difficulte");
+        if (selectEl) {
+          difficulteActuelle = selectEl.value;
+        }
         score = 0;
+        const cfg = DIFFICULTES[difficulteActuelle] || DIFFICULTES.moyen;
+        viesRestantes = cfg.vies;
         $("score-defi").textContent = score;
+        $("vies-defi").textContent = viesRestantes;
+        $("badge-difficulte").textContent = cfg.nom;
+        chargerMeilleurScore();
         lancerDefi();
       } else {
         arreterDefi();
@@ -448,12 +497,24 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!panneau) return;
     panneau.classList.remove("cache");
 
-    // Remplir l'input du record actuel
-    const inputRecord = $("input-admin-record");
-    if (inputRecord) {
-      inputRecord.value = localStorage.getItem("visionpoche_meilleur_score") || 0;
+    // Remplir l'input du record actuel avec les differentes difficulter
+    const inputRecordFacile     = $("input-admin-record-facile");
+    const inputRecordMoyen      = $("input-admin-record-moyen");
+    const inputRecordDifficile  = $("input-admin-record-difficile");
+    const inputRecordHardcore   = $("input-admin-record-hardcore");
+    if (inputRecordFacile) {
+      inputRecordFacile.value = localStorage.getItem("visionpoche_record_facile") || 0;
     }
-
+    if (inputRecordMoyen) {
+      inputRecordMoyen.value = localStorage.getItem("visionpoche_record_moyen") || 0;
+    }
+    if (inputRecordDifficile) {
+      inputRecordDifficile.value = localStorage.getItem("visionpoche_record_difficile") || 0;
+    }
+    if (inputRecordHardcore) {
+      inputRecordHardcore.value = localStorage.getItem("visionpoche_record_hardcore") || 0;
+    }
+    
     rafraichirInterfaceAdmin();
   }
 
@@ -518,20 +579,32 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Validation du record admin
-  const btnValiderRecord = $("bouton-admin-valider-record");
-  if (btnValiderRecord) {
-    btnValiderRecord.addEventListener("click", () => {
-      const val = parseInt($("input-admin-record").value, 10);
-      if (!isNaN(val) && val >= 0) {
-        localStorage.setItem("visionpoche_meilleur_score", val);
-        const el = $("record-defi");
-        if (el) el.textContent = val;
-        alert(`✅ Record mis à jour à ${val} avec succès !`);
-        $("panneau-admin").classList.add("cache");
-      }
-    });
-  }
+  // [MODIFICATION] Validation des records admin par difficulté
+  const attacherValidationRecord = (btnId, inputId, diffKey) => {
+    const btn = $(btnId);
+    if (btn) {
+      btn.addEventListener("click", () => {
+        const input = $(inputId);
+        if (input) {
+          const val = parseInt(input.value, 10);
+          if (!isNaN(val) && val >= 0) {
+            localStorage.setItem(getCleRecord(diffKey), val);
+            if (difficulteActuelle === diffKey) {
+              const el = $("record-defi");
+              if (el) el.textContent = val;
+            }
+            alert(`✅ Record (${diffKey}) mis à jour à ${val} avec succès !`);
+            $("panneau-admin").classList.add("cache");
+          }
+        }
+      });
+    }
+  };
+
+  attacherValidationRecord("bouton-admin-valider-facile", "input-admin-record-facile", "facile");
+  attacherValidationRecord("bouton-admin-valider-moyen", "input-admin-record-moyen", "moyen");
+  attacherValidationRecord("bouton-admin-valider-difficile", "input-admin-record-difficile", "difficile");
+  attacherValidationRecord("bouton-admin-valider-hardcore", "input-admin-record-hardcore", "hardcore");
 });
 
 majEtatReseau();
