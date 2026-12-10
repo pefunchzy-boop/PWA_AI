@@ -160,11 +160,8 @@ async function boucleDePrediction() {
       // 🧠 L'IA analyse l'image avec MobileNet (Top 10 prédictions ImageNet)
       try {
         const rawPredictions = await modele.classify(toile, 10);
-        
-        // Debug : Afficher en console les 3 meilleures prédictions brutes de MobileNet
-        console.log("🔍 Top 3 ImageNet :", rawPredictions.slice(0, 3).map(p => `${p.className} (${Math.round(p.probability * 100)}%)`).join(" | "));
 
-        // Mappage large des labels ImageNet sur nos objets informatiques
+        // Mappage large et addition des probabilités sur nos objets informatiques
         const scores = {};
         classes.forEach(c => { if (c !== "Rien") scores[c] = 0; });
 
@@ -173,40 +170,59 @@ async function boucleDePrediction() {
           const prob = p.probability;
 
           if (name.includes("mouse")) {
-            scores["mouse"] = Math.max(scores["mouse"], prob);
+            scores["mouse"] += prob;
           }
           if (name.includes("keyboard") || name.includes("typewriter")) {
-            scores["keyboard"] = Math.max(scores["keyboard"], prob);
+            scores["keyboard"] += prob;
           }
           if (name.includes("monitor")) {
-            scores["monitor"] = Math.max(scores["monitor"], prob);
+            scores["monitor"] += prob;
           }
           if (name.includes("screen") || name.includes("television") || name.includes("tv")) {
-            scores["screen"] = Math.max(scores["screen"], prob);
+            scores["screen"] += prob;
           }
           if (name.includes("laptop")) {
-            scores["laptop"] = Math.max(scores["laptop"], prob);
+            scores["laptop"] += prob;
           }
           if (name.includes("notebook")) {
-            scores["notebook"] = Math.max(scores["notebook"], prob);
+            scores["notebook"] += prob;
           }
           if (name.includes("desktop") || name.includes("computer") || name.includes("workstation")) {
-            scores["desktop computer"] = Math.max(scores["desktop computer"], prob);
+            scores["desktop computer"] += prob;
           }
         });
 
-        // Trouver le score max parmi tous les objets informatiques
-        let maxObjProb = 0;
+        // Trouver maxObjet (le score brut le plus élevé parmi les classes informatiques)
+        let maxObjet = 0;
         classes.forEach(c => {
-          if (c !== "Rien" && scores[c] > maxObjProb) {
-            maxObjProb = scores[c];
+          if (c !== "Rien" && scores[c] > maxObjet) {
+            maxObjet = scores[c];
           }
         });
 
-        // Calcul dynamique de "Rien" : réactif et logique
-        let rienProb = Math.max(0, 1 - (maxObjProb * 1.4));
-        if (maxObjProb < 0.05) {
-          rienProb = 0.95;
+        let rienProb = 0;
+
+        // Si maxObjet < 0.04 : "Rien" à 0.90 et objets informatiques à 0
+        if (maxObjet < 0.04) {
+          rienProb = 0.90;
+          classes.forEach(c => {
+            if (c !== "Rien") scores[c] = 0;
+          });
+        } else {
+          // Sinon ("Rien" à 0) : normaliser les scores des classes informatiques entre eux (score / sommeObjets)
+          rienProb = 0;
+          let sommeObjets = 0;
+          classes.forEach(c => {
+            if (c !== "Rien") sommeObjets += scores[c];
+          });
+
+          if (sommeObjets > 0) {
+            classes.forEach(c => {
+              if (c !== "Rien") {
+                scores[c] = scores[c] / sommeObjets;
+              }
+            });
+          }
         }
 
         predictions = classes.map(c => {
@@ -215,6 +231,11 @@ async function boucleDePrediction() {
           }
           return { className: c, probability: scores[c] || 0 };
         });
+
+        // Debug clair en console (Top 5 ImageNet et scores normalisés finaux)
+        const top5Debug = rawPredictions.slice(0, 5).map(p => `${p.className} (${(p.probability * 100).toFixed(1)}%)`).join(" | ");
+        const finalDebug = predictions.map(p => `${p.className}: ${(p.probability * 100).toFixed(1)}%`).join(" | ");
+        console.log(`🔍 [MobileNet Debug]\n  - Top 5 ImageNet: ${top5Debug}\n  - Scores finaux:  ${finalDebug}`);
 
       } catch (e) {
         console.error("Erreur de classification MobileNet :", e);
