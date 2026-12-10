@@ -122,22 +122,6 @@ async function demarrerCamera() {
   $("ecran-accueil").classList.add("cache");
   video.classList.remove("cache");
   $("apercu-photo").classList.add("cache");
-<<<<<<< Updated upstream
-  $("bouton-capturer").classList.remove("cache");
-  $("bouton-arreter").classList.remove("cache");
-  $("bouton-reprendre").classList.add("cache");
-  $("bouton-camera").disabled = false;
-  $("bouton-defi").disabled = false;
-}
-
-
-/* -----------------------------------------------------------------
-   3. Capturer ou choisir une photo, puis l'analyser une seule fois
-   ----------------------------------------------------------------- */
-let classeSimuleeAdmin = null;
-
-function capturerPhoto() {
-=======
   $("bouton-camera").disabled = false;
   $("bouton-defi").disabled = false;
 
@@ -156,10 +140,8 @@ function capturerPhoto() {
     boucleLancee = false;
   }
 }
-
 async function boucleDePrediction() {
   if (modeActuel !== "live" || !boucleLancee) return;
->>>>>>> Stashed changes
   const video = $("video");
   if (video.readyState >= 2) {
     const cote = Math.min(video.videoWidth, video.videoHeight);
@@ -167,26 +149,11 @@ async function boucleDePrediction() {
     const y = (video.videoHeight - cote) / 2;
     contexte.drawImage(video, x, y, cote, cote, 0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
 
-<<<<<<< Updated upstream
-    // Afficher l'aperçu fixe de la photo
-    const dataUrl = toile.toDataURL("image/jpeg");
-    const apercu = $("apercu-photo");
-    apercu.src = dataUrl;
-    apercu.classList.remove("cache");
-    video.classList.add("cache");
+    await analyserImageSurToile();
+  }
 
-    // Arrêter la caméra
-    if (fluxCamera) {
-      fluxCamera.getTracks().forEach((piste) => piste.stop());
-      fluxCamera = null;
-    }
-
-    $("bouton-capturer").classList.add("cache");
-    $("bouton-arreter").classList.add("cache");
-    $("bouton-reprendre").classList.remove("cache");
-
-    // Lancer l'analyse unique de la photo
-    analyserImage();
+  if (modeActuel === "live" && boucleLancee) {
+    setTimeout(boucleDePrediction, INTERVALLE_PREDICTION);
   }
 }
 
@@ -732,7 +699,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-<<<<<<< Updated upstream
   const btnCapturer = $("bouton-capturer");
   if (btnCapturer) {
     btnCapturer.addEventListener("click", capturerPhoto);
@@ -750,13 +716,13 @@ document.addEventListener("DOMContentLoaded", () => {
       inputFichier.click();
     });
     inputFichier.addEventListener("change", chargerFichierImage);
-=======
+  }
+
   const btnModeLive = $("btn-mode-live");
   const btnModePhoto = $("btn-mode-photo");
   if (btnModeLive && btnModePhoto) {
     btnModeLive.addEventListener("click", () => basculerMode("live"));
     btnModePhoto.addEventListener("click", () => basculerMode("photo"));
->>>>>>> Stashed changes
   }
 
   // [MODIFICATION] Konami Code pour ouvrir le Panneau Admin secret (↑ ↑ ↓ ↓ ← → ← → B A)
