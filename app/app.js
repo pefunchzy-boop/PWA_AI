@@ -497,12 +497,24 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!panneau) return;
     panneau.classList.remove("cache");
 
-    // Remplir l'input du record actuel
-    const inputRecord = $("input-admin-record");
-    if (inputRecord) {
-      inputRecord.value = localStorage.getItem("visionpoche_meilleur_score") || 0;
+    // Remplir l'input du record actuel avec les differentes difficulter
+    const inputRecordFacile     = $("input-admin-record-facile");
+    const inputRecordMoyen      = $("input-admin-record-moyen");
+    const inputRecordDifficile  = $("input-admin-record-difficile");
+    const inputRecordHardcore   = $("input-admin-record-hardcore");
+    if (inputRecordFacile) {
+      inputRecord.value = localStorage.getItem("visionpoche_record_facile") || 0;
     }
-
+    if (inputRecordMoyen) {
+      inputRecord.value = localStorage.getItem("visionpoche_record_moyen") || 0;
+    }
+    if (inputRecordDifficile) {
+      inputRecord.value = localStorage.getItem("visionpoche_record_difficile") || 0;
+    }
+    if (inputRecordHardcore) {
+      inputRecord.value = localStorage.getItem("visionpoche_record_hardcore") || 0;
+    }
+    
     rafraichirInterfaceAdmin();
   }
 
