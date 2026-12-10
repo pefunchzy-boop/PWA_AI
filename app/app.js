@@ -142,6 +142,7 @@ async function demarrerCamera() {
    3. Demander à l'IA ce qu'elle voit, en boucle
    ----------------------------------------------------------------- */
 let boucleLancee = false;
+let classeSimuleeAdmin = null; // [MODIFICATION] Variable pour stocker la classe simulée en continu par l'admin
 
 async function boucleDePrediction() {
   const video = $("video");
@@ -154,8 +155,15 @@ async function boucleDePrediction() {
     contexte.drawImage(video, x, y, cote, cote, 0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
 
     // 🧠 La ligne magique : l'IA analyse l'image !
-    // Résultat : [{ className: "Mug", probability: 0.93 }, { className: "Badge", ... }, ...]
-    const predictions = await modele.predict(toile);
+    let predictions = await modele.predict(toile);
+
+    // [MODIFICATION] Si l'admin simule une classe en continu, on force les prédictions
+    if (classeSimuleeAdmin) {
+      predictions = classes.map(c => ({
+        className: c,
+        probability: c === classeSimuleeAdmin ? 1.0 : 0.0
+      }));
+    }
 
     afficherResultat(predictions);
   }
@@ -412,6 +420,116 @@ document.addEventListener("DOMContentLoaded", () => {
       $("ecran-accueil").classList.remove("cache");
       btnArreter.classList.add("cache");
       $("message-chargement").textContent = "Caméra arrêtée. Appuie pour redémarrer.";
+    });
+  }
+
+  // [MODIFICATION] Konami Code pour ouvrir le Panneau Admin secret (↑ ↑ ↓ ↓ ← → ← → B A)
+  const konamiCode = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+  let konamiIndex = 0;
+
+  window.addEventListener("keydown", (e) => {
+    const touche = e.key.toLowerCase();
+    const attendu = konamiCode[konamiIndex].toLowerCase();
+    
+    if (touche === attendu) {
+      konamiIndex++;
+      if (konamiIndex === konamiCode.length) {
+        ouvrirPanneauAdmin();
+        konamiIndex = 0;
+      }
+    } else {
+      konamiIndex = 0;
+      if (touche === konamiCode[0].toLowerCase()) konamiIndex = 1;
+    }
+  });
+
+  function ouvrirPanneauAdmin() {
+    const panneau = $("panneau-admin");
+    if (!panneau) return;
+    panneau.classList.remove("cache");
+
+    // Remplir l'input du record actuel
+    const inputRecord = $("input-admin-record");
+    if (inputRecord) {
+      inputRecord.value = localStorage.getItem("visionpoche_meilleur_score") || 0;
+    }
+
+    rafraichirInterfaceAdmin();
+  }
+
+  function rafraichirInterfaceAdmin() {
+    // Remplir la liste des classes pour simuler des prédictions en continu / duper l'IA
+    const listeClassesDiv = $("admin-liste-classes");
+    if (!listeClassesDiv) return;
+
+    if (!classes || classes.length === 0) {
+      listeClassesDiv.innerHTML = "<p class='admin-desc'>Aucun modèle chargé ou aucune classe disponible.</p>";
+    } else {
+      listeClassesDiv.innerHTML = classes.map(nom => {
+        const info = INFOS_CLASSES[nom] || INFOS_PAR_DEFAUT;
+        const estActif = (classeSimuleeAdmin === nom);
+        return `
+          <button type="button" class="admin-classe-btn ${estActif ? 'actif' : ''}" data-classe="${nom}">
+            <span>${info.emoji} ${nom}</span>
+            <small style="color: ${estActif ? '#ffed4a' : 'var(--couleur-principale)'};">${estActif ? 'Actif ⚡ (Cliquer pour couper)' : 'Simuler 100% ⚡'}</small>
+          </button>
+        `;
+      }).join("");
+
+      // Écouter les clics sur chaque classe pour basculer la simulation en continu
+      listeClassesDiv.querySelectorAll(".admin-classe-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const nomClasse = btn.getAttribute("data-classe");
+          simulerPredictionAdmin(nomClasse);
+        });
+      });
+    }
+  }
+
+  // [MODIFICATION] Fonction pour basculer (toggle) la simulation continue sur une classe
+  function simulerPredictionAdmin(nomClasse) {
+    if (!classes || classes.length === 0) return;
+    
+    if (classeSimuleeAdmin === nomClasse) {
+      // Si on reclique sur la même classe active, on désactive la simulation
+      classeSimuleeAdmin = null;
+    } else {
+      // Sinon, on active la simulation en continu pour cette classe
+      classeSimuleeAdmin = nomClasse;
+    }
+
+    rafraichirInterfaceAdmin();
+  }
+
+  // Bouton fermer admin
+  const btnFermerAdmin = $("bouton-fermer-admin");
+  if (btnFermerAdmin) {
+    btnFermerAdmin.addEventListener("click", () => {
+      $("panneau-admin").classList.add("cache");
+    });
+  }
+
+  const panneauAdmin = $("panneau-admin");
+  if (panneauAdmin) {
+    panneauAdmin.addEventListener("click", (e) => {
+      if (e.target === panneauAdmin) {
+        panneauAdmin.classList.add("cache");
+      }
+    });
+  }
+
+  // Validation du record admin
+  const btnValiderRecord = $("bouton-admin-valider-record");
+  if (btnValiderRecord) {
+    btnValiderRecord.addEventListener("click", () => {
+      const val = parseInt($("input-admin-record").value, 10);
+      if (!isNaN(val) && val >= 0) {
+        localStorage.setItem("visionpoche_meilleur_score", val);
+        const el = $("record-defi");
+        if (el) el.textContent = val;
+        alert(`✅ Record mis à jour à ${val} avec succès !`);
+        $("panneau-admin").classList.add("cache");
+      }
     });
   }
 });
