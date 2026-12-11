@@ -15,12 +15,9 @@
 
 // [MODIFICATION] Support de plusieurs modèles d'IA (de 2 à 3 modèles configurables)
 const MODELES_DISPONIBLES = [
-  { id: "default", nom: "Modèle principal (Objets de base)", chemin: "./model/" },
-  // Pour ajouter une 2ème ou 3ème IA, décommente et ajoute tes dossiers ici :
-  // { id: "modele2", nom: "Deuxième Modèle (Ex: Animaux / Outils)", chemin: "./model2/" },
-  // { id: "modele3", nom: "Troisième Modèle (Ex: Vêtements)", chemin: "./model3/" },
+  { id: "mobilenet", nom: "MobileNetV2 (Objets informatiques)", chemin: "./models/mobilenet/" },
 ];
-let dossierModeleActuel = "./model/";
+let dossierModeleActuel = "./models/mobilenet/";
 
 // [MODIFICATION] En dessous de ce score (0 = 0 %, 1 = 100 %), l'IA dit qu'elle n'est pas sûre.
 // Essaie 0.5 puis 0.95 : que se passe-t-il ?
@@ -32,22 +29,19 @@ const INTERVALLE_PREDICTION = 200;
 // Durée d'une manche du mode défi, en secondes
 const DUREE_DEFI = 10;
 
-// Nom de la classe "rien / fond vide" dans Teachable Machine.
-// Elle est ignorée par le mode défi.
+// Nom de la classe "rien / fond vide".
 const CLASSE_RIEN = "Rien";
 
-// Emoji et phrase pour chaque classe.
-// ⚠️ Les noms doivent être EXACTEMENT ceux de tes classes dans Teachable Machine.
+// Emoji et phrase pour chaque classe d'objet informatique détectée par MobileNetV2.
 const INFOS_CLASSES = {
-  "stylo 4 couleur":     { emoji: "🖊️", phrase: "l'objet detester de tout profs !" },
-   "stylo de tableau":     { emoji: "🖊️", phrase: "l'objet preferer de tout profs !" },
-  "telephone":   { emoji: "🤳", phrase: "Indispensable pour entrer dans les locaux." },
-  "balle de nerf":   { emoji: "⚾", phrase: "objet dangereux pour les animaux." },
-  "bras":   { emoji: "🦾", phrase: "quels beau muscles." },
-  "gourde":   { emoji: "🥤", phrase: "en été il faut boire mais en hiver aussi." },
-  "clementine":   { emoji: "🍊", phrase: "quels sont les diff entre clementine et mandarine ?" },
-  "souris gaming": { emoji: "🖱️", phrase: "L'outil préféré des développeurs." },
-  "Rien":    { emoji: "🫥", phrase: "Montre-moi un objet !" },
+  "mouse":            { emoji: "🖱️", phrase: "L'outil indispensable pour cliquer partout !" },
+  "keyboard":         { emoji: "⌨️", phrase: "Pour taper du code toute la journée." },
+  "monitor":          { emoji: "🖥️", phrase: "Un bel écran pour afficher tes projets." },
+  "screen":           { emoji: "📺", phrase: "Ça brille et ça affiche des pixels !" },
+  "laptop":           { emoji: "💻", phrase: "Un ordinateur portable prêt à voyager." },
+  "notebook":         { emoji: "📓", phrase: "Un carnet de notes ou un ordi portable fin." },
+  "desktop computer": { emoji: "🖥️", phrase: "Une tour puissante pour le dev !" },
+  "Rien":             { emoji: "🫥", phrase: "Montre un objet informatique !" },
 };
 const INFOS_PAR_DEFAUT = { emoji: "🔍", phrase: "Objet reconnu." };
 
@@ -77,30 +71,33 @@ const $ = (id) => document.getElementById(id);
    ----------------------------------------------------------------- */
 async function chargerModele() {
   try {
-    modele = await tmImage.load(
-      dossierModeleActuel + "model.json",
-      dossierModeleActuel + "metadata.json"
-    );
-    classes = modele.getClassLabels();
-    console.log("✅ Modèle chargé. Classes :", classes);
+    modele = await mobilenet.load({
+      version: 2,
+      alpha: 1.0,
+      modelUrl: dossierModeleActuel + "model.json"
+    });
+    classes = ["mouse", "keyboard", "monitor", "screen", "laptop", "notebook", "desktop computer", "Rien"];
+    console.log("✅ MobileNetV2 chargé. Classes filtrées :", classes);
 
     creerBarres();
-    $("message-chargement").textContent = `IA prête ! Elle connaît ${classes.length} classes.`;
+    $("message-chargement").textContent = `IA prête ! MobileNetV2 actif (${classes.length - 1} objets informatiques).`;
     $("bouton-demarrer").disabled = false;
   } catch (erreur) {
-    console.error("❌ Impossible de charger le modèle :", erreur);
+    console.error("❌ Impossible de charger MobileNet :", erreur);
     $("message-chargement").innerHTML =
-      "😕 Aucun modèle trouvé.<br><small>Exporte ton modèle depuis Teachable Machine " +
-      "(onglet TensorFlow.js) et copie ses 3 fichiers dans <code>app/model/</code>.</small>";
+      "😕 Aucun modèle MobileNet trouvé.<br><small>Vérifie que les fichiers sont dans <code>app/models/mobilenet/</code>.</small>";
   }
 }
 
 
 /* -----------------------------------------------------------------
-   2. Allumer la caméra
+   2. Allumer la caméra & Gestion des modes (Live vs Image unique)
    ----------------------------------------------------------------- */
+let modeActuel = "live"; // "live" ou "photo"
+let boucleLancee = false;
+let classeSimuleeAdmin = null;
+
 async function demarrerCamera() {
-  // Si une caméra tournait déjà, on l'éteint d'abord
   if (fluxCamera) {
     fluxCamera.getTracks().forEach((piste) => piste.stop());
   }
@@ -113,62 +110,252 @@ async function demarrerCamera() {
   } catch (erreur) {
     console.error("❌ Caméra refusée :", erreur);
     $("message-chargement").innerHTML =
-      "📷 Accès à la caméra impossible.<br><small>Vérifie l'autorisation, et que l'appli " +
-      "est ouverte en <strong>https://</strong> ou sur <strong>localhost</strong>.</small>";
+      "📷 Accès à la caméra impossible.<br><small>Vérifie l'autorisation (HTTPS / localhost).</small>";
     return;
   }
 
   const video = $("video");
   video.srcObject = fluxCamera;
-  // Effet miroir pour la caméra selfie, plus naturel
   video.style.transform = cameraArriere ? "none" : "scaleX(-1)";
   await video.play();
 
   $("ecran-accueil").classList.add("cache");
-  // [MODIFICATION] Afficher le bouton d'arrêt lorsque la caméra démarre
-  $("bouton-arreter").classList.remove("cache");
+  video.classList.remove("cache");
+  $("apercu-photo").classList.add("cache");
   $("bouton-camera").disabled = false;
   $("bouton-defi").disabled = false;
 
-  // On lance la boucle de prédiction (une seule fois)
-  if (!boucleLancee) {
-    boucleLancee = true;
-    boucleDePrediction();
+  if (modeActuel === "live") {
+    $("bouton-arreter").classList.remove("cache");
+    $("bouton-capturer").classList.add("cache");
+    $("bouton-reprendre").classList.add("cache");
+    if (!boucleLancee) {
+      boucleLancee = true;
+      boucleDePrediction();
+    }
+  } else {
+    $("bouton-arreter").classList.add("cache");
+    $("bouton-capturer").classList.remove("cache");
+    $("bouton-reprendre").classList.add("cache");
+    boucleLancee = false;
   }
 }
-
-
-/* -----------------------------------------------------------------
-   3. Demander à l'IA ce qu'elle voit, en boucle
-   ----------------------------------------------------------------- */
-let boucleLancee = false;
-let classeSimuleeAdmin = null; // [MODIFICATION] Variable pour stocker la classe simulée en continu par l'admin
-
 async function boucleDePrediction() {
+  if (modeActuel !== "live" || !boucleLancee) return;
   const video = $("video");
-
   if (video.readyState >= 2) {
-    // On découpe un carré au centre de l'image de la caméra
     const cote = Math.min(video.videoWidth, video.videoHeight);
     const x = (video.videoWidth - cote) / 2;
     const y = (video.videoHeight - cote) / 2;
     contexte.drawImage(video, x, y, cote, cote, 0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
 
-    // 🧠 La ligne magique : l'IA analyse l'image !
-    let predictions = await modele.predict(toile);
-
-    // [MODIFICATION] Si l'admin simule une classe en continu, on force les prédictions
-    if (classeSimuleeAdmin) {
-      predictions = classes.map(c => ({
-        className: c,
-        probability: c === classeSimuleeAdmin ? 1.0 : 0.0
-      }));
-    }
-
-    afficherResultat(predictions);
+    await analyserImage();
   }
 
-  setTimeout(boucleDePrediction, INTERVALLE_PREDICTION);
+  if (modeActuel === "live" && boucleLancee) {
+    setTimeout(boucleDePrediction, INTERVALLE_PREDICTION);
+  }
+}
+
+function capturerPhoto() {
+  const video = $("video");
+  if (video.readyState < 2) return;
+
+  const cote = Math.min(video.videoWidth, video.videoHeight);
+  const x = (video.videoWidth - cote) / 2;
+  const y = (video.videoHeight - cote) / 2;
+  contexte.drawImage(video, x, y, cote, cote, 0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
+
+  const apercu = $("apercu-photo");
+  apercu.src = toile.toDataURL("image/jpeg");
+  apercu.classList.remove("cache");
+  video.classList.add("cache");
+
+  if (fluxCamera) {
+    fluxCamera.getTracks().forEach((piste) => piste.stop());
+    fluxCamera = null;
+  }
+
+  $("bouton-capturer").classList.add("cache");
+  $("bouton-arreter").classList.add("cache");
+  $("bouton-reprendre").classList.remove("cache");
+
+  analyserImage();
+}
+
+function chargerFichierImage(e) {
+  const fichier = e.target.files[0];
+  if (!fichier) return;
+
+  const lecteur = new FileReader();
+  lecteur.onload = (evenement) => {
+    const img = new Image();
+    img.onload = () => {
+      const cote = Math.min(img.width, img.height);
+      const x = (img.width - cote) / 2;
+      const y = (img.height - cote) / 2;
+      contexte.clearRect(0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
+      contexte.drawImage(img, x, y, cote, cote, 0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
+
+      const apercu = $("apercu-photo");
+      apercu.src = toile.toDataURL("image/jpeg");
+      apercu.classList.remove("cache");
+      $("video").classList.add("cache");
+      $("ecran-accueil").classList.add("cache");
+      $("bouton-reprendre").classList.remove("cache");
+
+      analyserImage();
+    };
+    img.src = evenement.target.result;
+  };
+  lecteur.readAsDataURL(fichier);
+}
+
+function reprendrePhoto() {
+  const apercu = $("apercu-photo");
+  apercu.classList.add("cache");
+  apercu.src = "";
+  $("bouton-reprendre").classList.add("cache");
+  $("ecran-accueil").classList.remove("cache");
+  $("message-chargement").textContent = "Prêt à capturer ou choisir une photo !";
+
+  $("emoji").textContent = "🤔";
+  $("nom-objet").textContent = "En attente…";
+  $("phrase-objet").textContent = "";
+}
+
+async function analyserImage() {
+  let predictions = [];
+
+  if (classeSimuleeAdmin) {
+    predictions = classes.map(c => ({
+      className: c,
+      probability: c === classeSimuleeAdmin ? 1.0 : 0.0
+    }));
+  } else {
+    try {
+      // 🧠 L'IA analyse l'image fixe avec MobileNet (Top 10 prédictions ImageNet)
+      const rawPredictions = await modele.classify(toile, 10);
+
+      const scores = {};
+      classes.forEach(c => { if (c !== "Rien") scores[c] = 0; });
+
+      rawPredictions.forEach(p => {
+        const name = p.className.toLowerCase();
+        const prob = p.probability;
+
+        if (name.includes("mouse")) {
+          scores["mouse"] += prob;
+        }
+        if (name.includes("keyboard") || name.includes("typewriter")) {
+          scores["keyboard"] += prob;
+        }
+        if (name.includes("monitor")) {
+          scores["monitor"] += prob;
+        }
+        if (name.includes("screen") || name.includes("television") || name.includes("tv")) {
+          scores["screen"] += prob;
+        }
+        if (name.includes("laptop")) {
+          scores["laptop"] += prob;
+        }
+        if (name.includes("notebook")) {
+          scores["notebook"] += prob;
+        }
+        if (name.includes("desktop") || name.includes("computer") || name.includes("workstation")) {
+          scores["desktop computer"] += prob;
+        }
+      });
+
+      let maxObjet = 0;
+      classes.forEach(c => {
+        if (c !== "Rien" && scores[c] > maxObjet) {
+          maxObjet = scores[c];
+        }
+      });
+
+      let rienProb = 0;
+
+      if (maxObjet < 0.04) {
+        rienProb = 0.90;
+        classes.forEach(c => {
+          if (c !== "Rien") scores[c] = 0;
+        });
+      } else {
+        rienProb = 0;
+        let sommeObjets = 0;
+        classes.forEach(c => {
+          if (c !== "Rien") sommeObjets += scores[c];
+        });
+
+        if (sommeObjets > 0) {
+          classes.forEach(c => {
+            if (c !== "Rien") {
+              scores[c] = scores[c] / sommeObjets;
+            }
+          });
+        }
+      }
+
+      predictions = classes.map(c => {
+        if (c === "Rien") {
+          return { className: "Rien", probability: rienProb };
+        }
+        return { className: c, probability: scores[c] || 0 };
+      });
+
+      const top5Debug = rawPredictions.slice(0, 5).map(p => `${p.className} (${(p.probability * 100).toFixed(1)}%)`).join(" | ");
+      const finalDebug = predictions.map(p => `${p.className}: ${(p.probability * 100).toFixed(1)}%`).join(" | ");
+      console.log(`🔍 [MobileNet Analyse Unique]\n  - Top 5 ImageNet: ${top5Debug}\n  - Scores finaux:  ${finalDebug}`);
+
+    } catch (e) {
+      console.error("Erreur de classification MobileNet :", e);
+    }
+  }
+
+  afficherResultat(predictions);
+}
+
+function basculerMode(nouveauMode) {
+  modeActuel = nouveauMode;
+  boucleLancee = false;
+
+  if (fluxCamera) {
+    fluxCamera.getTracks().forEach((piste) => piste.stop());
+    fluxCamera = null;
+  }
+  const video = $("video");
+  if (video) video.srcObject = null;
+
+  const apercu = $("apercu-photo");
+  if (apercu) {
+    apercu.classList.add("cache");
+    apercu.src = "";
+  }
+
+  $("ecran-accueil").classList.remove("cache");
+  $("bouton-capturer").classList.add("cache");
+  $("bouton-reprendre").classList.add("cache");
+  $("bouton-arreter").classList.add("cache");
+
+  const btnLive = $("btn-mode-live");
+  const btnPhoto = $("btn-mode-photo");
+  if (btnLive && btnPhoto) {
+    btnLive.classList.toggle("actif", modeActuel === "live");
+    btnPhoto.classList.toggle("actif", modeActuel === "photo");
+  }
+
+  if (modeActuel === "live") {
+    $("message-chargement").textContent = "Mode Live actif. Appuie pour démarrer !";
+    $("bouton-demarrer").textContent = "🔴 Démarrer le Live";
+  } else {
+    $("message-chargement").textContent = "Mode Image unique actif. Choisis une option :";
+    $("bouton-demarrer").textContent = "📷 Ouvrir la caméra";
+  }
+
+  $("emoji").textContent = "🤔";
+  $("nom-objet").textContent = "En attente…";
+  $("phrase-objet").textContent = "";
 }
 
 
@@ -468,8 +655,35 @@ document.addEventListener("DOMContentLoaded", () => {
       if (video) video.srcObject = null;
       $("ecran-accueil").classList.remove("cache");
       btnArreter.classList.add("cache");
+      boucleLancee = false;
       $("message-chargement").textContent = "Caméra arrêtée. Appuie pour redémarrer.";
     });
+  }
+
+  const btnCapturer = $("bouton-capturer");
+  if (btnCapturer) {
+    btnCapturer.addEventListener("click", capturerPhoto);
+  }
+
+  const btnReprendre = $("bouton-reprendre");
+  if (btnReprendre) {
+    btnReprendre.addEventListener("click", reprendrePhoto);
+  }
+
+  const btnChoisirFichier = $("bouton-choisir-fichier");
+  const inputFichier = $("input-fichier");
+  if (btnChoisirFichier && inputFichier) {
+    btnChoisirFichier.addEventListener("click", () => {
+      inputFichier.click();
+    });
+    inputFichier.addEventListener("change", chargerFichierImage);
+  }
+
+  const btnModeLive = $("btn-mode-live");
+  const btnModePhoto = $("btn-mode-photo");
+  if (btnModeLive && btnModePhoto) {
+    btnModeLive.addEventListener("click", () => basculerMode("live"));
+    btnModePhoto.addEventListener("click", () => basculerMode("photo"));
   }
 
   // [MODIFICATION] Konami Code pour ouvrir le Panneau Admin secret (↑ ↑ ↓ ↓ ← → ← → B A)
