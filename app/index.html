@@ -51,16 +51,21 @@
       </div>
 
       <div class="menu-section">
-        <h3>Filtrer les classes recherchées</h3>
-        <p class="menu-desc">Coche ou décoche les objets informatiques que l'IA doit chercher :</p>
-        <div id="liste-classes-filtre" class="liste-classes-filtre" style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px;">
+        <h3>Classes recherchées & Personnalisées</h3>
+        <p class="menu-desc">Coche les classes à chercher ou ajoute tes propres classes (MobileNet reconnait 1000+ objets ImageNet) :</p>
+        
+        <div style="display: flex; gap: 8px; margin-top: 8px; margin-bottom: 8px;">
+          <input type="text" id="input-nouvelle-classe" placeholder="Ex: cat, banana, cup, phone..." style="flex: 1; padding: 8px 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 0.9rem;">
+          <button id="bouton-ajouter-classe" style="padding: 8px 14px; font-size: 0.9rem;">➕ Ajouter</button>
+        </div>
+
+        <div id="liste-classes-filtre" class="liste-classes-filtre" style="display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto;">
           <!-- Injecté dynamiquement par JS -->
         </div>
-        <p class="menu-desc" style="font-size: 0.8rem; margin-top: 6px; line-height: 1.4; background: var(--couleur-fond); padding: 8px; border-radius: 8px;">
-          ⚠️ <strong>Limites de l'IA (MobileNetV2) :</strong><br>
-          • Reconnaît uniquement le matériel informatique (souris, clavier, écran, ordi).<br>
-          • Ne peut pas reconnaître d'autres objets du quotidien (stylos, tasses, animaux).<br>
-          • Nécessite un bon éclairage et l'objet bien visible devant la caméra.
+
+        <p class="menu-desc" style="font-size: 0.8rem; margin-top: 8px; line-height: 1.4; background: var(--couleur-fond); padding: 8px; border-radius: 8px;">
+          🧠 <strong>Puissance de MobileNetV2 :</strong><br>
+          MobileNet est entraîné sur ImageNet (1000 catégories). Tu peux taper n'importe quel mot en anglais (ex: <em>dog, banana, bottle, glasses</em>) pour que l'IA le cherche !
         </p>
       </div>
 

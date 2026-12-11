@@ -32,20 +32,24 @@ const DUREE_DEFI = 10;
 // Nom de la classe "rien / fond vide".
 const CLASSE_RIEN = "Rien";
 
-// Emoji et phrase pour chaque classe d'objet informatique détectée par MobileNetV2.
-const INFOS_CLASSES = {
-  "mouse":            { emoji: "🖱️", phrase: "L'outil indispensable pour cliquer partout !" },
-  "keyboard":         { emoji: "⌨️", phrase: "Pour taper du code toute la journée." },
-  "screen":           { emoji: "📺", phrase: "Ça brille et ça affiche des pixels !" },
-  "laptop":           { emoji: "💻", phrase: "Un ordinateur portable prêt à voyager." },
-  "notebook":         { emoji: "📓", phrase: "Un carnet de notes ou un ordi portable fin." },
-  "desktop computer": { emoji: "🖥️", phrase: "Une tour puissante pour le dev !" },
-  "Rien":             { emoji: "🫥", phrase: "Montre un objet informatique !" },
+// Configuration complète des classes (par défaut + personnalisées par l'utilisateur)
+const CLASSES_CONFIG = {
+  "mouse":            { keywords: ["mouse"], emoji: "🖱️", phrase: "L'outil indispensable pour cliquer partout !" },
+  "keyboard":         { keywords: ["keyboard", "typewriter"], emoji: "⌨️", phrase: "Pour taper du code toute la journée." },
+  "screen":           { keywords: ["screen", "monitor", "television", "tv", "display"], emoji: "📺", phrase: "Ça brille et ça affiche des pixels !" },
+  "laptop":           { keywords: ["laptop", "notebook"], emoji: "💻", phrase: "Un ordinateur portable prêt à voyager." },
+  "desktop computer": { keywords: ["desktop", "computer", "workstation", "pc"], emoji: "🖥️", phrase: "Une tour puissante pour le dev !" },
+  "cell phone":       { keywords: ["cellular", "phone", "smartphone", "mobile"], emoji: "📱", phrase: "Un smartphone connecté !" },
+  "pen":              { keywords: ["pen", "ballpoint", "pencil"], emoji: "🖊️", phrase: "Pour écrire de super idées !" },
+  "cup":              { keywords: ["cup", "mug", "coffee"], emoji: "☕", phrase: "Une bonne boisson chaude !" },
+  "book":             { keywords: ["book", "binder", "dictionary"], emoji: "📖", phrase: "Un livre rempli de savoir !" },
+  "bottle":           { keywords: ["bottle", "flask"], emoji: "🍼", phrase: "De l'eau pour rester hydraté !" },
+  "Rien":             { keywords: [], emoji: "🫥", phrase: "Montre un objet !" }
 };
 const INFOS_PAR_DEFAUT = { emoji: "🔍", phrase: "Objet reconnu." };
 
-const TOUTES_CLASSES = ["mouse", "keyboard", "screen", "laptop", "notebook", "desktop computer"];
-let classesSelectionnees = [...TOUTES_CLASSES];
+const TOUTES_CLASSES_DEFAUT = Object.keys(CLASSES_CONFIG).filter(c => c !== "Rien");
+let classesSelectionnees = ["mouse", "keyboard", "screen", "laptop", "desktop computer", "pen", "cup"];
 
 
 /* -----------------------------------------------------------------
@@ -95,13 +99,19 @@ async function chargerModele() {
 function initialiserSelecteurClassesFiltre() {
   const conteneur = $("liste-classes-filtre");
   if (!conteneur) return;
-  conteneur.innerHTML = TOUTES_CLASSES.map(nom => {
-    const info = INFOS_CLASSES[nom] || INFOS_PAR_DEFAUT;
+
+  const toutesLesCles = Object.keys(CLASSES_CONFIG).filter(c => c !== "Rien");
+
+  conteneur.innerHTML = toutesLesCles.map(nom => {
+    const info = CLASSES_CONFIG[nom] || INFOS_PAR_DEFAUT;
     const estCoche = classesSelectionnees.includes(nom);
     return `
-      <label class="classe-filtre-option">
-        <input type="checkbox" name="choix-classe" value="${nom}" ${estCoche ? "checked" : ""}>
-        <span>${info.emoji} ${nom}</span>
+      <label class="classe-filtre-option" style="display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <input type="checkbox" name="choix-classe" value="${nom}" ${estCoche ? "checked" : ""}>
+          <span>${info.emoji} ${nom}</span>
+        </div>
+        ${!TOUTES_CLASSES_DEFAUT.includes(nom) ? `<button type="button" class="btn-supprimer-classe" data-classe="${nom}" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 0.8rem; padding: 2px 6px;" title="Supprimer cette classe">❌</button>` : ""}
       </label>
     `;
   }).join("");
@@ -121,6 +131,21 @@ function initialiserSelecteurClassesFiltre() {
         rafraichirInterfaceAdmin();
       }
       console.log("🎯 Classes sélectionnées mises à jour :", classes);
+    });
+  });
+
+  conteneur.querySelectorAll(".btn-supprimer-classe").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const nomClasse = btn.getAttribute("data-classe");
+      delete CLASSES_CONFIG[nomClasse];
+      classesSelectionnees = classesSelectionnees.filter(c => c !== nomClasse);
+      if (classesSelectionnees.length === 0) {
+        classesSelectionnees = ["mouse"];
+      }
+      classes = [...classesSelectionnees, "Rien"];
+      creerBarres();
+      initialiserSelecteurClassesFiltre();
     });
   });
 }
@@ -280,27 +305,15 @@ async function analyserImage() {
         const name = p.className.toLowerCase();
         const prob = p.probability;
 
-        if (name.includes("mouse") && scores["mouse"] !== undefined) {
-          scores["mouse"] += prob;
-        }
-        if ((name.includes("keyboard") || name.includes("typewriter")) && scores["keyboard"] !== undefined) {
-          scores["keyboard"] += prob;
-        }
-        if (name.includes("monitor") && scores["screen"] !== undefined) {
-          scores["screen"] += prob;
-        }
-        if ((name.includes("screen") || name.includes("television") || name.includes("tv")) && scores["screen"] !== undefined) {
-          scores["screen"] += prob;
-        }
-        if (name.includes("laptop") && scores["laptop"] !== undefined) {
-          scores["laptop"] += prob;
-        }
-        if (name.includes("notebook") && scores["notebook"] !== undefined) {
-          scores["notebook"] += prob;
-        }
-        if ((name.includes("desktop") || name.includes("computer") || name.includes("workstation")) && scores["desktop computer"] !== undefined) {
-          scores["desktop computer"] += prob;
-        }
+        classesSelectionnees.forEach(classeNom => {
+          const config = CLASSES_CONFIG[classeNom];
+          if (config && config.keywords) {
+            const match = config.keywords.some(kw => name.includes(kw));
+            if (match) {
+              scores[classeNom] += prob;
+            }
+          }
+        });
       });
 
       let maxObjet = 0;
@@ -429,7 +442,7 @@ function afficherResultat(predictions) {
 
   // Mise à jour du résultat principal
   if (meilleure.probability >= SEUIL_CONFIANCE) {
-    const infos = INFOS_CLASSES[meilleure.className] || INFOS_PAR_DEFAUT;
+    const infos = CLASSES_CONFIG[meilleure.className] || INFOS_PAR_DEFAUT;
     $("emoji").textContent = infos.emoji;
     $("nom-objet").textContent = meilleure.className;
     $("phrase-objet").textContent = infos.phrase;
@@ -501,7 +514,7 @@ function lancerDefi() {
   defiEnCours = true;
 
   $("zone-defi").classList.remove("cache", "bravo");
-  $("cible-defi").textContent = `${(INFOS_CLASSES[cibleDefi] || INFOS_PAR_DEFAUT).emoji} ${cibleDefi}`;
+  $("cible-defi").textContent = `${(CLASSES_CONFIG[cibleDefi] || INFOS_PAR_DEFAUT).emoji} ${cibleDefi}`;
   $("chrono-defi").textContent = tempsRestant;
   $("vies-defi").textContent = viesRestantes;
   $("badge-difficulte").textContent = cfg.nom;
@@ -632,6 +645,38 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   initialiserSelecteurModeles();
+  initialiserSelecteurClassesFiltre();
+
+  // Gestion de l'ajout de classes personnalisées
+  const btnAjouterClasse = $("bouton-ajouter-classe");
+  const inputNouvelleClasse = $("input-nouvelle-classe");
+  if (btnAjouterClasse && inputNouvelleClasse) {
+    const ajouterNouvelleClasseAction = () => {
+      const val = inputNouvelleClasse.value.trim().toLowerCase();
+      if (!val) return;
+      if (!CLASSES_CONFIG[val]) {
+        CLASSES_CONFIG[val] = {
+          keywords: [val],
+          emoji: "✨",
+          phrase: `Objet personnalisé : ${val}`
+        };
+      }
+      if (!classesSelectionnees.includes(val)) {
+        classesSelectionnees.push(val);
+      }
+      classes = [...classesSelectionnees, "Rien"];
+      creerBarres();
+      initialiserSelecteurClassesFiltre();
+      inputNouvelleClasse.value = "";
+    };
+
+    btnAjouterClasse.addEventListener("click", ajouterNouvelleClasseAction);
+    inputNouvelleClasse.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        ajouterNouvelleClasseAction();
+      }
+    });
+  }
   
   // [MODIFICATION] Charger le meilleur score enregistré au démarrage de l'appli
   chargerMeilleurScore();
@@ -777,7 +822,7 @@ document.addEventListener("DOMContentLoaded", () => {
       listeClassesDiv.innerHTML = "<p class='admin-desc'>Aucun modèle chargé ou aucune classe disponible.</p>";
     } else {
       listeClassesDiv.innerHTML = classes.map(nom => {
-        const info = INFOS_CLASSES[nom] || INFOS_PAR_DEFAUT;
+        const info = CLASSES_CONFIG[nom] || INFOS_PAR_DEFAUT;
         const estActif = (classeSimuleeAdmin === nom);
         return `
           <button type="button" class="admin-classe-btn ${estActif ? 'actif' : ''}" data-classe="${nom}">
