@@ -10,7 +10,7 @@
    l'ancienne version en mémoire !
    ================================================================= */
 
-const VERSION_CACHE = "visionpoche-v7";
+const VERSION_CACHE = "visionpoche-v8";
 
 // Tous les fichiers à garder pour le mode hors ligne
 const FICHIERS_A_METTRE_EN_CACHE = [

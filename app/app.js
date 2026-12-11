@@ -314,67 +314,6 @@ async function analyserImage() {
   }
 
   afficherResultat(predictions);
-<<<<<<< Updated upstream
-=======
-}
-
-
-async function analyserImageSurToile() {
-  let predictions = [];
-
-  if (classeSimuleeAdmin) {
-    predictions = classes.map(c => ({
-      className: c,
-      probability: c === classeSimuleeAdmin ? 1.0 : 0.0
-    }));
-  } else {
-    try {
-      const rawPredictions = await modele.classify(toile, 10);
-      const scores = {};
-      classes.forEach(c => { if (c !== "Rien") scores[c] = 0; });
-
-      rawPredictions.forEach(p => {
-        const name = p.className.toLowerCase();
-        const prob = p.probability;
-
-        if (name.includes("mouse")) scores["mouse"] += prob;
-        if (name.includes("keyboard") || name.includes("typewriter")) scores["keyboard"] += prob;
-        if (name.includes("monitor")) scores["monitor"] += prob;
-        if (name.includes("screen") || name.includes("television") || name.includes("tv")) scores["screen"] += prob;
-        if (name.includes("laptop")) scores["laptop"] += prob;
-        if (name.includes("notebook")) scores["notebook"] += prob;
-        if (name.includes("desktop") || name.includes("computer") || name.includes("workstation")) scores["desktop computer"] += prob;
-      });
-
-      let maxObjet = 0;
-      classes.forEach(c => {
-        if (c !== "Rien" && scores[c] > maxObjet) maxObjet = scores[c];
-      });
-
-      let rienProb = 0;
-      if (maxObjet < 0.04) {
-        rienProb = 0.90;
-        classes.forEach(c => { if (c !== "Rien") scores[c] = 0; });
-      } else {
-        rienProb = 0;
-        let sommeObjets = 0;
-        classes.forEach(c => { if (c !== "Rien") sommeObjets += scores[c]; });
-        if (sommeObjets > 0) {
-          classes.forEach(c => { if (c !== "Rien") scores[c] = scores[c] / sommeObjets; });
-        }
-      }
-
-      predictions = classes.map(c => {
-        if (c === "Rien") return { className: "Rien", probability: rienProb };
-        return { className: c, probability: scores[c] || 0 };
-      });
-    } catch (e) {
-      console.error("Erreur de classification :", e);
-    }
-  }
-
-  afficherResultat(predictions);
->>>>>>> Stashed changes
 }
 
 function basculerMode(nouveauMode) {
