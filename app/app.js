@@ -149,7 +149,7 @@ async function boucleDePrediction() {
     const y = (video.videoHeight - cote) / 2;
     contexte.drawImage(video, x, y, cote, cote, 0, 0, TAILLE_IMAGE, TAILLE_IMAGE);
 
-    await analyserImageSurToile();
+    await analyserImage();
   }
 
   if (modeActuel === "live" && boucleLancee) {
@@ -288,14 +288,7 @@ async function analyserImage() {
   }
 
   afficherResultat(predictions);
-=======
-    await analyserImageSurToile();
-  }
 
-  if (modeActuel === "live" && boucleLancee) {
-    setTimeout(boucleDePrediction, INTERVALLE_PREDICTION);
-  }
-}
 
 async function analyserImageSurToile() {
   let predictions = [];
