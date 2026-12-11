@@ -387,7 +387,6 @@ function basculerMode(nouveauMode) {
   $("emoji").textContent = "🤔";
   $("nom-objet").textContent = "En attente…";
   $("phrase-objet").textContent = "";
->>>>>>> Stashed changes
 }
 
 
