@@ -12,5 +12,7 @@ COPY devops/nginx-docker.conf /etc/nginx/conf.d/default.conf
 # 3. On copie les fichiers de l'appli dans le dossier servi par nginx
 COPY app/ /usr/share/nginx/html/
 
+RUN chmod -R a+rX /usr/share/nginx/html
+
 # 4. Le conteneur écoute sur le port 80
 EXPOSE 80
