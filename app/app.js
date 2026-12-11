@@ -36,7 +36,6 @@ const CLASSE_RIEN = "Rien";
 const INFOS_CLASSES = {
   "mouse":            { emoji: "🖱️", phrase: "L'outil indispensable pour cliquer partout !" },
   "keyboard":         { emoji: "⌨️", phrase: "Pour taper du code toute la journée." },
-  "monitor":          { emoji: "🖥️", phrase: "Un bel écran pour afficher tes projets." },
   "screen":           { emoji: "📺", phrase: "Ça brille et ça affiche des pixels !" },
   "laptop":           { emoji: "💻", phrase: "Un ordinateur portable prêt à voyager." },
   "notebook":         { emoji: "📓", phrase: "Un carnet de notes ou un ordi portable fin." },
@@ -44,6 +43,9 @@ const INFOS_CLASSES = {
   "Rien":             { emoji: "🫥", phrase: "Montre un objet informatique !" },
 };
 const INFOS_PAR_DEFAUT = { emoji: "🔍", phrase: "Objet reconnu." };
+
+const TOUTES_CLASSES = ["mouse", "keyboard", "screen", "laptop", "notebook", "desktop computer"];
+let classesSelectionnees = [...TOUTES_CLASSES];
 
 
 /* -----------------------------------------------------------------
@@ -76,10 +78,11 @@ async function chargerModele() {
       alpha: 1.0,
       modelUrl: dossierModeleActuel + "model.json"
     });
-    classes = ["mouse", "keyboard", "monitor", "screen", "laptop", "notebook", "desktop computer", "Rien"];
-    console.log("✅ MobileNetV2 chargé. Classes filtrées :", classes);
+    classes = [...classesSelectionnees, "Rien"];
+    console.log("✅ MobileNetV2 chargé. Classes actives :", classes);
 
     creerBarres();
+    initialiserSelecteurClassesFiltre();
     $("message-chargement").textContent = `IA prête ! MobileNetV2 actif (${classes.length - 1} objets informatiques).`;
     $("bouton-demarrer").disabled = false;
   } catch (erreur) {
@@ -87,6 +90,39 @@ async function chargerModele() {
     $("message-chargement").innerHTML =
       "😕 Aucun modèle MobileNet trouvé.<br><small>Vérifie que les fichiers sont dans <code>app/models/mobilenet/</code>.</small>";
   }
+}
+
+function initialiserSelecteurClassesFiltre() {
+  const conteneur = $("liste-classes-filtre");
+  if (!conteneur) return;
+  conteneur.innerHTML = TOUTES_CLASSES.map(nom => {
+    const info = INFOS_CLASSES[nom] || INFOS_PAR_DEFAUT;
+    const estCoche = classesSelectionnees.includes(nom);
+    return `
+      <label class="classe-filtre-option">
+        <input type="checkbox" name="choix-classe" value="${nom}" ${estCoche ? "checked" : ""}>
+        <span>${info.emoji} ${nom}</span>
+      </label>
+    `;
+  }).join("");
+
+  conteneur.querySelectorAll("input[name='choix-classe']").forEach(input => {
+    input.addEventListener("change", () => {
+      const checkedBoxes = conteneur.querySelectorAll("input[name='choix-classe']:checked");
+      if (checkedBoxes.length === 0) {
+        alert("Tu dois sélectionner au moins une classe à rechercher !");
+        input.checked = true;
+        return;
+      }
+      classesSelectionnees = Array.from(checkedBoxes).map(cb => cb.value);
+      classes = [...classesSelectionnees, "Rien"];
+      creerBarres();
+      if (typeof rafraichirInterfaceAdmin === "function") {
+        rafraichirInterfaceAdmin();
+      }
+      console.log("🎯 Classes sélectionnées mises à jour :", classes);
+    });
+  });
 }
 
 
@@ -244,25 +280,25 @@ async function analyserImage() {
         const name = p.className.toLowerCase();
         const prob = p.probability;
 
-        if (name.includes("mouse")) {
+        if (name.includes("mouse") && scores["mouse"] !== undefined) {
           scores["mouse"] += prob;
         }
-        if (name.includes("keyboard") || name.includes("typewriter")) {
+        if ((name.includes("keyboard") || name.includes("typewriter")) && scores["keyboard"] !== undefined) {
           scores["keyboard"] += prob;
         }
-        if (name.includes("monitor")) {
-          scores["monitor"] += prob;
-        }
-        if (name.includes("screen") || name.includes("television") || name.includes("tv")) {
+        if (name.includes("monitor") && scores["screen"] !== undefined) {
           scores["screen"] += prob;
         }
-        if (name.includes("laptop")) {
+        if ((name.includes("screen") || name.includes("television") || name.includes("tv")) && scores["screen"] !== undefined) {
+          scores["screen"] += prob;
+        }
+        if (name.includes("laptop") && scores["laptop"] !== undefined) {
           scores["laptop"] += prob;
         }
-        if (name.includes("notebook")) {
+        if (name.includes("notebook") && scores["notebook"] !== undefined) {
           scores["notebook"] += prob;
         }
-        if (name.includes("desktop") || name.includes("computer") || name.includes("workstation")) {
+        if ((name.includes("desktop") || name.includes("computer") || name.includes("workstation")) && scores["desktop computer"] !== undefined) {
           scores["desktop computer"] += prob;
         }
       });
@@ -455,8 +491,8 @@ function verifierEtMettreAJourRecord(nouveauScore) {
 }
 
 function lancerDefi() {
-  // On ne garde que les vrais objets (pas la classe "Rien")
-  const objets = classes.filter((c) => c !== CLASSE_RIEN);
+  // On ne garde que les vrais objets (pas la classe "Rien") parmi les classes sélectionnées
+  const objets = classesSelectionnees.filter((c) => c !== CLASSE_RIEN);
   if (objets.length === 0) return;
 
   cibleDefi = objets[Math.floor(Math.random() * objets.length)];

@@ -51,6 +51,20 @@
       </div>
 
       <div class="menu-section">
+        <h3>Filtrer les classes recherchées</h3>
+        <p class="menu-desc">Coche ou décoche les objets informatiques que l'IA doit chercher :</p>
+        <div id="liste-classes-filtre" class="liste-classes-filtre" style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px;">
+          <!-- Injecté dynamiquement par JS -->
+        </div>
+        <p class="menu-desc" style="font-size: 0.8rem; margin-top: 6px; line-height: 1.4; background: var(--couleur-fond); padding: 8px; border-radius: 8px;">
+          ⚠️ <strong>Limites de l'IA (MobileNetV2) :</strong><br>
+          • Reconnaît uniquement le matériel informatique (souris, clavier, écran, ordi).<br>
+          • Ne peut pas reconnaître d'autres objets du quotidien (stylos, tasses, animaux).<br>
+          • Nécessite un bon éclairage et l'objet bien visible devant la caméra.
+        </p>
+      </div>
+
+      <div class="menu-section">
         <h3>Comment installer en PWA</h3>
         <p class="menu-desc">Installe VisionPoche sur ton appareil pour l'utiliser hors ligne comme une vraie application :</p>
         <ul class="pwa-steps">

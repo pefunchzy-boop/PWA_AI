@@ -324,7 +324,7 @@ button.secondaire {
   gap: 8px;
   margin-top: 4px;
 }
-.modele-option {
+.modele-option, .classe-filtre-option {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -334,7 +334,7 @@ button.secondaire {
   cursor: pointer;
   font-size: 0.95rem;
 }
-.modele-option:hover {
+.modele-option:hover, .classe-filtre-option:hover {
   background: #e2e8f0;
 }
 
