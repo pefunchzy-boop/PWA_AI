@@ -51,6 +51,28 @@ const INFOS_PAR_DEFAUT = { emoji: "🔍", phrase: "Objet reconnu." };
 const TOUTES_CLASSES_DEFAUT = Object.keys(CLASSES_CONFIG).filter(c => c !== "Rien");
 let classesSelectionnees = ["mouse", "keyboard", "screen", "laptop", "desktop computer", "pen", "cup"];
 
+function devinerEmoji(nom) {
+  const n = nom.toLowerCase();
+  if (n.includes("cat") || n.includes("chat")) return "🐱";
+  if (n.includes("dog") || n.includes("chien")) return "🐶";
+  if (n.includes("banana") || n.includes("banane")) return "🍌";
+  if (n.includes("apple") || n.includes("pomme")) return "🍎";
+  if (n.includes("cup") || n.includes("mug") || n.includes("tasse") || n.includes("coffee")) return "☕";
+  if (n.includes("bottle") || n.includes("bouteille") || n.includes("water")) return "🍼";
+  if (n.includes("phone") || n.includes("mobile") || n.includes("smartphone")) return "📱";
+  if (n.includes("book") || n.includes("livre") || n.includes("notebook")) return "📖";
+  if (n.includes("pen") || n.includes("stylo") || n.includes("pencil")) return "🖊️";
+  if (n.includes("glasses") || n.includes("sunglasses") || n.includes("lunettes")) return "🕶️";
+  if (n.includes("car") || n.includes("voiture")) return "🚗";
+  if (n.includes("shoes") || n.includes("chaussures") || n.includes("shoe")) return "👟";
+  if (n.includes("guitar") || n.includes("guitare")) return "🎸";
+  if (n.includes("ball") || n.includes("ballon")) return "⚽";
+  if (n.includes("clock") || n.includes("montre") || n.includes("watch")) return "⏰";
+  if (n.includes("chair") || n.includes("chaise")) return "🪑";
+  if (n.includes("plant") || n.includes("plante") || n.includes("flower")) return "🌱";
+  return "✨";
+}
+
 
 /* -----------------------------------------------------------------
    Variables internes (pas besoin d'y toucher)
@@ -655,10 +677,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const val = inputNouvelleClasse.value.trim().toLowerCase();
       if (!val) return;
       if (!CLASSES_CONFIG[val]) {
+        const emojiTrouve = devinerEmoji(val);
         CLASSES_CONFIG[val] = {
           keywords: [val],
-          emoji: "✨",
-          phrase: `Objet personnalisé : ${val}`
+          emoji: emojiTrouve,
+          phrase: `Objet personnalisé détecté : ${val}`
         };
       }
       if (!classesSelectionnees.includes(val)) {
